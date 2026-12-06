@@ -8,11 +8,11 @@ values:
   - fixtures/shannon.yaml
   - fixtures/facts.yaml
 tests:
-  - it: is an ordinary resource, so a hook-only change still makes the app OutOfSync
+  - it: is an ordinary resource, so a change to a hook alone still shows as a change to the release
     template: hook-revision.yaml
     asserts:
       - notExists:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
+          path: metadata.annotations["helm.sh/hook"]
       - matchRegex:
           path: data["tool-servers"]
           pattern: ^[0-9a-f]{64}$

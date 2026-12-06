@@ -30,7 +30,11 @@ tests:
       - notExists:
           path: spec.tls
 
-  - it: is reached only through ingress-nginx, and on its plugin port only by ArgoCD and the terminals
+  - it: is reached only through ingress-nginx, and on its plugin port only by the terminals and the callers the install names
+    set:
+      developerListCallers:
+        - io.kubernetes.pod.namespace: deployer
+          app.kubernetes.io/name: deployer
     documentSelector:
       path: kind
       value: CiliumNetworkPolicy
@@ -49,10 +53,10 @@ tests:
                       protocol: TCP
             - fromEndpoints:
                 - matchLabels:
-                    io.kubernetes.pod.namespace: argocd
-                    app.kubernetes.io/name: argocd-applicationset-controller
-                - matchLabels:
                     app.kubernetes.io/component: developer-terminal
+                - matchLabels:
+                    io.kubernetes.pod.namespace: deployer
+                    app.kubernetes.io/name: deployer
               toPorts:
                 - ports:
                     - port: "8081"

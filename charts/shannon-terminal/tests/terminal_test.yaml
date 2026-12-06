@@ -192,12 +192,12 @@ tests:
           path: kind
           value: RoleBinding
 
-  - it: registers the terminal with Open WebUI for this person alone after each sync, and removes it when they go
+  - it: registers the terminal with Open WebUI for this person alone after each install and upgrade, and removes it when they go
     template: machine.yaml
     asserts:
       - equal:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
-          value: PostSync
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
         documentSelector:
           path: metadata.name
           value: shannon-terminal-ada-register
@@ -226,8 +226,8 @@ tests:
           path: metadata.name
           value: shannon-terminal-ada-register
       - equal:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
-          value: PostDelete
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-delete
         documentSelector:
           path: metadata.name
           value: shannon-terminal-ada-remove

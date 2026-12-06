@@ -25,6 +25,11 @@ setting and, for now, takes what it needs as plain values (who the groups are, w
 carries a person's email). `networkPolicies.cilium: true` adds its Cilium policies, on a
 cluster that runs Cilium.
 
+The charts are plain Helm and know nothing of the tool that deploys them: what Shannon sets up
+through Open WebUI's API runs as Helm hooks, after each install and upgrade. Under those Cilium
+policies only developers' terminals may read the GitHub sign-in's list of developers;
+`developerListCallers` names any other pods that may, each as a set of pod labels.
+
 The admin signs in as `admin.email` (`admin@shannon.local` unless you set it) with the password
 the chart generated:
 

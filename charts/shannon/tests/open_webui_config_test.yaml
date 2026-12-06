@@ -229,11 +229,11 @@ tests:
       - failedTemplate:
           errorMessage: 'image node batch_size has type false; quote it, as in type: "n"'
 
-  - it: converges after every sync, because the env vars only ever seed
+  - it: converges after every install and upgrade, because the env vars only ever seed
     documentSelector:
       path: kind
       value: Job
     asserts:
       - equal:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
-          value: PostSync
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade

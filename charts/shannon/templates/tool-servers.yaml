@@ -45,10 +45,6 @@ metadata:
   name: {{ $code }}-tool-servers
   labels:
     {{- toYaml $.Values.labels | nindent 4 }}
-  annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
-    argocd.argoproj.io/sync-wave: "-1"
 data:
   connections.json: |
 {{ toPrettyJson (dict "TOOL_SERVER_CONNECTIONS" $conns) | indent 4 }}
@@ -66,8 +62,9 @@ metadata:
   labels:
     {{- toYaml $.Values.labels | nindent 4 }}
   annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+    helm.sh/hook-weight: "1"
 spec:
   backoffLimit: 4
   template:

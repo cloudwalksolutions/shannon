@@ -3,7 +3,7 @@
 {{- $name := printf "%s-terminal-%s" $code $person -}}
 {{- $secret := .Values.secret | default $code -}}
 {{- $openWebui := .Values.openWebuiUrl | default (printf "http://%s-open-webui" $code) -}}
-{{- range $mode, $hook := dict "register" "PostSync" "remove" "PostDelete" }}
+{{- range $mode, $hook := dict "register" "post-install,post-upgrade" "remove" "post-delete" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -11,8 +11,8 @@ metadata:
   labels:
     {{- toYaml $.Values.labels | nindent 4 }}
   annotations:
-    argocd.argoproj.io/hook: {{ $hook }}
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    helm.sh/hook: {{ $hook }}
+    helm.sh/hook-delete-policy: before-hook-creation
 spec:
   backoffLimit: 4
   template:

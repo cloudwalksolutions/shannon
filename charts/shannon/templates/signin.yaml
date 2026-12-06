@@ -178,10 +178,11 @@ spec:
               protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            io.kubernetes.pod.namespace: argocd
-            app.kubernetes.io/name: argocd-applicationset-controller
-        - matchLabels:
             app.kubernetes.io/component: developer-terminal
+        {{- range .Values.developerListCallers }}
+        - matchLabels:
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
       toPorts:
         - ports:
             - port: "8081"
