@@ -89,8 +89,8 @@ tests:
 
   - it: connects every tenant's GitHub org through the proxy, named for the org, for its tenant and the host
     set:
-      resources.toolServers.connections: []
-      resources.toolServers.github:
+      toolServers.connections: []
+      toolServers.github:
         proxyUrl: http://shannon-github-proxy:8080
     documentSelector:
       path: kind
@@ -105,7 +105,7 @@ tests:
 
   - it: enables each connection for exactly who may use it, since an ungranted one is admin-only
     set:
-      resources.toolServers.connections:
+      toolServers.connections:
         - url: https://mcp.atlassian.com
           path: /v2/mcp
           type: mcp
@@ -137,7 +137,7 @@ tests:
 
   - it: refuses an MCP connection with no info.id, which its tool id is built from
     set:
-      resources.toolServers.connections:
+      toolServers.connections:
         - url: https://example.com
           path: /mcp
           type: mcp
@@ -149,14 +149,14 @@ tests:
 
   - it: refuses tool servers with no limit on how much of the context window their tools take
     set:
-      resources.toolServers.maxSpecChars: null
+      toolServers.maxSpecChars: null
     asserts:
       - failedTemplate:
           errorMessage: toolServers.maxSpecChars is required — every tool's schema is sent with each request
 
   - it: refuses a connection with no path, which the API requires
     set:
-      resources.toolServers.connections:
+      toolServers.connections:
         - url: https://example.com
           type: mcp
     asserts:
@@ -165,7 +165,7 @@ tests:
 
   - it: renders nothing for an app that declares no tool servers
     set:
-      resources.toolServers: null
+      toolServers: null
     asserts:
       - hasDocuments:
           count: 0

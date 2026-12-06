@@ -36,7 +36,7 @@ tests:
 
   - it: renders nothing for an app that asks for no GitHub access
     set:
-      resources.github: null
+      github: null
     asserts:
       - hasDocuments:
           count: 0

@@ -1,12 +1,12 @@
-{{- $kn := .Values.resources.knowledge -}}
+{{- $kn := .Values.knowledge -}}
 {{- if $kn -}}
 {{- $code := required "code is required" .Values.code -}}
 {{- $name := printf "%s-oikb" $code -}}
-{{- $declared := .Values.resources.secrets.keys | default list -}}
+{{- $declared := .Values.secretKeys | default list -}}
 {{- $oikb := required "knowledge.oikb is required" $kn.oikb -}}
 {{- range $env, $key := $oikb.secretEnv }}
 {{- if not (has $key $declared) }}
-{{- fail (printf "oikb wants secret key %q, which resources.secrets.keys does not list" $key) }}
+{{- fail (printf "oikb wants secret key %q, which secretKeys does not list" $key) }}
 {{- end }}
 {{- end }}
 {{- range $kn.bases }}
@@ -81,7 +81,7 @@ spec:
         - name: oikb
           image: {{ required "knowledge.oikb.image is required" $oikb.image }}
           args: [daemon, --port, "8080", --config, /etc/oikb/config.yaml]
-          {{- if .Values.resources.github }}
+          {{- if .Values.github }}
           envFrom:
             - secretRef:
                 name: {{ $code }}-github

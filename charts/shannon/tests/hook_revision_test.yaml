@@ -23,9 +23,9 @@ tests:
   - it: renders nothing for an app with no hooks
     template: hook-revision.yaml
     set:
-      resources.toolServers: null
-      resources.terminals: null
-      resources.openWebui: null
+      toolServers: null
+      terminals: null
+      openWebui: null
     asserts:
       - hasDocuments:
           count: 0

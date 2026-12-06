@@ -18,8 +18,8 @@ tests:
 
   - it: orders the picker as the app's model, its projects by name, then the bare models
     set:
-      resources.openWebui.baseModels: [qwen3-14b-1m]
-      resources.knowledge.projects.list:
+      openWebui.baseModels: [qwen3-14b-1m]
+      knowledge.projects.list:
         - {key: GLOBEX, name: Globex, repos: []}
         - {key: ACME, name: Acme, repos: []}
     documentSelector:
@@ -32,8 +32,8 @@ tests:
 
   - it: gives Shannon every tenant's GitHub connection, so a new tenant's org needs no edit here
     set:
-      resources.toolServers.github.proxyUrl: http://shannon-github-proxy:8080
-      resources.openWebui.model.meta.toolIds: ["server:mcp:atlassian"]
+      toolServers.github.proxyUrl: http://shannon-github-proxy:8080
+      openWebui.model.meta.toolIds: ["server:mcp:atlassian"]
     documentSelector:
       path: kind
       value: ConfigMap
@@ -44,7 +44,7 @@ tests:
 
   - it: keeps a project no tenant owns to the host
     set:
-      resources.knowledge.projects.list:
+      knowledge.projects.list:
         - key: OPS
           name: Ops
           repos: []
@@ -86,7 +86,7 @@ tests:
 
   - it: sends background tasks to the model the app names, with its parameters
     set:
-      resources.openWebui.tasks:
+      openWebui.tasks:
         TASK_MODEL_EXTERNAL: gpt-oss-120b
         TASK_MODEL_PARAMS: {reasoning_effort: low}
     documentSelector:
@@ -99,7 +99,7 @@ tests:
 
   - it: sends the app's chat settings, such as compaction, to Open WebUI's chat config
     set:
-      resources.openWebui.chatConfig:
+      openWebui.chatConfig:
         ENABLE_CONTEXT_COMPACTION: true
         CONTEXT_COMPACTION_TOKEN_THRESHOLD: 200000
     documentSelector:
@@ -112,7 +112,7 @@ tests:
 
   - it: caps every tool result at the app's limit, so one grep cannot fill a chat
     set:
-      resources.openWebui.adminConfig:
+      openWebui.adminConfig:
         TOOL_OUTPUT_MAX_CHARS: 40000
     documentSelector:
       path: kind
@@ -124,7 +124,7 @@ tests:
 
   - it: turns web search on for each bare model, with no knowledge
     set:
-      resources.openWebui.baseModels: [qwen3-14b-1m]
+      openWebui.baseModels: [qwen3-14b-1m]
     documentSelector:
       path: kind
       value: ConfigMap
@@ -189,7 +189,7 @@ tests:
 
   - it: refuses a command Open WebUI would reject
     set:
-      resources.openWebui.prompts:
+      openWebui.prompts:
         - command: sprint plan
           name: Plan a sprint
           content: Plan
@@ -199,7 +199,7 @@ tests:
 
   - it: sends a hidden image connection switched off, so a stopped ComfyUI never fails the sync
     set:
-      resources.openWebui.images:
+      openWebui.images:
         enabled: false
         keyKey: comfyui-api-key
         defaultModel: comfyui:model.safetensors
@@ -220,7 +220,7 @@ tests:
 
   - it: refuses an image node type YAML read as a boolean, which Open WebUI would store as blank
     set:
-      resources.openWebui.images:
+      openWebui.images:
         enabled: true
         keyKey: comfyui-api-key
         defaultModel: comfyui:model.safetensors

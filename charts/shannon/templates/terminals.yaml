@@ -1,4 +1,4 @@
-{{- $t := .Values.resources.terminals -}}
+{{- $t := .Values.terminals -}}
 {{- if $t -}}
 {{- $code := required "code is required" .Values.code -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}

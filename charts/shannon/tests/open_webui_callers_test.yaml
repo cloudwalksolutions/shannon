@@ -24,7 +24,7 @@ tests:
 
   - it: renders nothing for an app with no Open WebUI
     set:
-      resources.openWebui: null
+      openWebui: null
     asserts:
       - hasDocuments:
           count: 0

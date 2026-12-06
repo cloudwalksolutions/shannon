@@ -1,12 +1,12 @@
 {{- $code := .Values.code -}}
-{{- $declared := .Values.resources.secrets.keys | default list -}}
-{{- range .Values.resources.services }}
+{{- $declared := .Values.secretKeys | default list -}}
+{{- range .Values.services }}
 {{- $name := printf "%s-%s" $code (required "service name is required" .name) }}
 {{- $svc := .name }}
 {{- $port := .port }}
 {{- range $env, $key := .secretEnv }}
 {{- if not (has $key $declared) }}
-{{- fail (printf "%s wants secret key %q, which resources.secrets.keys does not list" $svc $key) }}
+{{- fail (printf "%s wants secret key %q, which secretKeys does not list" $svc $key) }}
 {{- end }}
 {{- end }}
 {{- with .config }}
@@ -168,7 +168,7 @@ spec:
             - port: {{ $port | quote }}
               protocol: TCP
   egress:
-    {{- range $.Values.resources.services }}
+    {{- range $.Values.services }}
     {{- if has $svc (.callers | default list) }}
     - toEndpoints:
         - matchLabels:

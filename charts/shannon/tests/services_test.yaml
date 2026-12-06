@@ -21,7 +21,7 @@ tests:
 
   - it: takes its credential from the secret, never from values
     set:
-      resources.services:
+      services:
         - name: open-terminal
           image: ghcr.io/example/open-terminal:1
           port: 8000
@@ -49,7 +49,7 @@ tests:
 
   - it: lets a service that switches accounts keep the privilege that needs, and no other service
     set:
-      resources.services:
+      services:
         - name: open-terminal
           image: ghcr.io/open-webui/open-terminal:0.16.0
           port: 8000
@@ -81,7 +81,7 @@ tests:
   - it: isolates a service that runs other people's code, so only Open WebUI reaches it and it reaches only DNS and the internet
     set:
       egressLabel: platform.example/egress
-      resources.services:
+      services:
         - name: open-terminal
           image: ghcr.io/open-webui/open-terminal:0.16.0
           port: 8000
@@ -133,7 +133,7 @@ tests:
 
   - it: runs a sandboxed service in gVisor as its image's user, with the capabilities it names
     set:
-      resources.services:
+      services:
         - name: docker
           image: docker:29.9.3-dind
           port: 2375
@@ -155,7 +155,7 @@ tests:
   - it: lets only the services it names call a service, and lets them reach it
     set:
       egressLabel: platform.example/egress
-      resources.services:
+      services:
         - name: open-terminal
           image: ghcr.io/open-webui/open-terminal:0.16.0
           port: 8000
@@ -192,7 +192,7 @@ tests:
   - it: lets every pod of a component it names call a service, such as each developer's terminal
     set:
       egressLabel: platform.example/egress
-      resources.services:
+      services:
         - name: docker
           image: docker:29.9.3-dind
           port: 2375
@@ -230,7 +230,7 @@ tests:
 
   - it: mounts a config file for an image that reads one
     set:
-      resources.services:
+      services:
         - name: oikb
           image: ghcr.io/open-webui/oikb:0.5.0
           port: 8080
@@ -254,7 +254,7 @@ tests:
 
   - it: gives a non-root container somewhere to write
     set:
-      resources.services:
+      services:
         - name: oikb
           image: ghcr.io/open-webui/oikb:0.4.0
           port: 8080
@@ -272,7 +272,7 @@ tests:
 
   - it: is not Ready until the path it names answers
     set:
-      resources.services:
+      services:
         - name: oikb
           image: ghcr.io/open-webui/oikb:0.5.0
           port: 8080
@@ -287,7 +287,7 @@ tests:
 
   - it: refuses a secret key the ExternalSecret never asks for
     set:
-      resources.services:
+      services:
         - name: oikb
           image: ghcr.io/open-webui/oikb:0.4.0
           port: 8080
@@ -295,11 +295,11 @@ tests:
             SOME_TOKEN: never-declared
     asserts:
       - failedTemplate:
-          errorMessage: 'oikb wants secret key "never-declared", which resources.secrets.keys does not list'
+          errorMessage: 'oikb wants secret key "never-declared", which secretKeys does not list'
 
   - it: renders nothing for an app that declares no services
     set:
-      resources.services: null
+      services: null
     asserts:
       - hasDocuments:
           count: 0
