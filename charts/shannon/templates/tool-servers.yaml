@@ -1,6 +1,6 @@
 {{- $ts := .Values.toolServers -}}
 {{- if $ts -}}
-{{- $code := required "code is required" .Values.code -}}
+{{- $code := include "shannon.code" . -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
 {{- $maxSpecChars := required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
 {{- $declared := $ts.connections | default list -}}

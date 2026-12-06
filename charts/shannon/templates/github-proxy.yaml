@@ -1,5 +1,5 @@
 {{- with .Values.github }}
-{{- $code := required "code is required" $.Values.code -}}
+{{- $code := include "shannon.code" $ -}}
 {{- $name := printf "%s-github-proxy" $code -}}
 {{- $mcp := dict -}}
 {{- range $.Values.services }}

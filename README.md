@@ -15,9 +15,11 @@ This repository is being filled in piece by piece. What is here today:
 
 Neither chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
 under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
-OpenAI-compatible server you point it at. It still expects a Postgres database and a Secret to
-exist beside it, and takes everything about its surroundings as plain values (who the groups
-are, which header carries a person's email, which image has `curl` and `jq`).
+OpenAI-compatible server you point it at. With no values it installs Open WebUI alone, named
+for the release. Everything Shannon adds turns on with its own setting and, for now, takes what
+it needs as plain values (who the groups are, which header carries a person's email, which
+image has `curl` and `jq`). `networkPolicies.cilium: true` adds its Cilium policies, on a
+cluster that runs Cilium.
 
 ```sh
 charts/test.sh

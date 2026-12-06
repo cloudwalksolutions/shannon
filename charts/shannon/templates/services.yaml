@@ -1,4 +1,4 @@
-{{- $code := .Values.code -}}
+{{- $code := include "shannon.code" . -}}
 {{- $declared := .Values.secretKeys | default list -}}
 {{- range .Values.services }}
 {{- $name := printf "%s-%s" $code (required "service name is required" .name) }}

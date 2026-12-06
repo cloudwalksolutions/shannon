@@ -1,0 +1,38 @@
+suite: an install that sets nothing
+release:
+  name: team-ai
+tests:
+  - it: installs Open WebUI, named for the release
+    template: charts/open-webui/templates/workload-manager.yaml
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: metadata.name
+          value: team-ai-open-webui
+
+  - it: runs no Redis, which one Open WebUI replica has no use for
+    template: charts/open-webui/templates/websocket-redis.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: creates no Cilium policy on a cluster that may not run Cilium
+    values:
+      - fixtures/shannon.yaml
+      - fixtures/facts.yaml
+    set:
+      networkPolicies.cilium: false
+    templates:
+      - signin.yaml
+      - open-webui-callers.yaml
+    asserts:
+      - notEqual:
+          path: kind
+          value: CiliumNetworkPolicy
+
+  - it: has no GitHub sign-in until a GitHub App is named
+    template: signin.yaml
+    asserts:
+      - hasDocuments:
+          count: 0

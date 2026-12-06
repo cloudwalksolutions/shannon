@@ -1,14 +1,14 @@
-{{- if .Values.openWebui -}}
+{{- if and .Values.openWebui .Values.networkPolicies.cilium -}}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: {{ .Values.code }}-open-webui-callers
+  name: {{ include "shannon.code" . }}-open-webui-callers
   labels:
     {{- toYaml .Values.labels | nindent 4 }}
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/instance: {{ .Values.code }}
+      app.kubernetes.io/instance: {{ include "shannon.code" . }}
       app.kubernetes.io/component: open-webui
   ingress:
     - fromEndpoints:

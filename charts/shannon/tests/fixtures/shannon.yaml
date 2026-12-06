@@ -5,6 +5,8 @@ labels:
 image: ghcr.io/example/github-proxy:1@sha256:0000000000000000000000000000000000000000000000000000000000000000
 githubAppClientId: Iv1.example
 emailHeader: X-Example-Email
+networkPolicies:
+  cilium: true
 
 secretKeys:
   - openwebui-google-client-secret

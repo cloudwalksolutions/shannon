@@ -1,6 +1,6 @@
 {{- $ow := .Values.openWebui -}}
 {{- if $ow -}}
-{{- $code := required "code is required" .Values.code -}}
+{{- $code := include "shannon.code" . -}}
 {{- $model := required "openWebui.model is required" $ow.model -}}
 {{- $model = merge (dict "access_grants" (include "shannon.everyone" . | fromJsonArray)) (deepCopy $model) -}}
 {{- if (.Values.toolServers | default dict).github }}

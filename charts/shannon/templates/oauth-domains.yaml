@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Values.code }}-oauth
+  name: {{ include "shannon.code" . }}-oauth
   labels:
     {{- toYaml .Values.labels | nindent 4 }}
 data:
