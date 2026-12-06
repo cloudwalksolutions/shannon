@@ -15,11 +15,21 @@ This repository is being filled in piece by piece. What is here today:
 
 Neither chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
 under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
-OpenAI-compatible server you point it at. With no values it installs Open WebUI alone, named
-for the release. Everything Shannon adds turns on with its own setting and, for now, takes what
-it needs as plain values (who the groups are, which header carries a person's email, which
-image has `curl` and `jq`). `networkPolicies.cilium: true` adds its Cilium policies, on a
+OpenAI-compatible server you point it at. With no values it installs Open WebUI, named for the
+release, and creates its first admin. Everything else Shannon adds turns on with its own
+setting and, for now, takes what it needs as plain values (who the groups are, which header
+carries a person's email). `networkPolicies.cilium: true` adds its Cilium policies, on a
 cluster that runs Cilium.
+
+The admin signs in as `admin.email` (`admin@shannon.local` unless you set it) with the password
+the chart generated:
+
+```sh
+kubectl get secret <release>-admin -o jsonpath='{.data.password}' | base64 -d
+```
+
+The same Secret holds that admin's API key, `api-key`, which Shannon's own setup uses. An
+install over an Open WebUI that already has an admin sets `admin.create: false`.
 
 ```sh
 charts/test.sh

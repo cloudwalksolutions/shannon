@@ -21,6 +21,7 @@ show_pods() {
   kubectl get pods -o wide >&2 || true
   kubectl describe pods >&2 || true
   kubectl logs --all-containers --tail=50 -l app.kubernetes.io/component=open-webui >&2 || true
+  kubectl logs --all-containers --tail=50 -l job-name=shannon-admin >&2 || true
 }
 
 k3d cluster create "$cluster" --kubeconfig-update-default=false --wait >/dev/null
@@ -43,10 +44,14 @@ until grep -q 'Forwarding from 127.0.0.1' "$work/forward"; do
 done
 url="http://127.0.0.1:$(sed -n 's/^Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "$work/forward" | head -1)"
 
-account="$(jq -n --arg password "$(openssl rand -hex 16)" '{name: "Ada", email: "ada@example.io", password: $password}')"
-token="$(curl -sS --fail-with-body "$url/api/v1/auths/signup" -H 'Content-Type: application/json' -d "$account" | jq -r .token)"
+read_admin() {
+  kubectl get secret shannon-admin -o json | jq -r --arg key "$1" '.data[$key] // "" | @base64d'
+}
 
-models="$(curl -sS --fail-with-body "$url/api/models" -H "Authorization: Bearer $token" | jq -c '[.data[].id]')"
+api_key="$(read_admin api-key)"
+[[ -n "$api_key" ]] && ok "the install leaves an admin API key in its Secret" || { show_pods; die "the Secret shannon-admin holds no api-key"; }
+
+models="$(curl -sS --fail-with-body "$url/api/models" -H "Authorization: Bearer $api_key" | jq -c '[.data[].id]')"
 jq -e 'index("stand-in")' <<<"$models" >/dev/null \
   && ok "Open WebUI offers the model the LLM server serves" \
   || die "Open WebUI offers $models, not the LLM server's stand-in"

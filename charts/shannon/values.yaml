@@ -8,8 +8,17 @@ emailHeader: ""
 secret: ""
 networkPolicies:
   cilium: false
+images:
+  curlJq: ghcr.io/cloudwalksolutions/curl-jq:2a1d531313f86d3d7e484699f2f8a854b63ddd8c@sha256:0b86e501f715c0273296655f4945a3744b98cc322a1aeae87555b19d4c718b28
+admin:
+  create: true
+  name: Admin
+  email: admin@shannon.local
 
 open-webui:
+  extraEnvVars:
+    - name: ENABLE_API_KEYS
+      value: "true"
   ollama:
     enabled: false
   pipelines:
