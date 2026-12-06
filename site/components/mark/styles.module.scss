@@ -1,0 +1,14 @@
+@use '../../styles/variables' as *;
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: $text-heading;
+}
+
+.wordmark {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  letter-spacing: $letter-spacing-heading;
+}
