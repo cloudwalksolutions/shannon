@@ -238,6 +238,16 @@ tests:
           path: metadata.name
           value: shannon-terminal-ada-remove
 
+  - it: leaves nothing behind once the terminal is removed
+    template: machine.yaml
+    documentSelector:
+      path: metadata.name
+      value: shannon-terminal-ada-remove
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded
+
   - it: takes every name from values, so the chart moves with Shannon unchanged
     template: terminal.yaml
     set:
