@@ -31,6 +31,44 @@ tests:
           path: kind
           value: CiliumNetworkPolicy
 
+  - it: sets the Shannon model up on whichever model the server serves first
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"base_model_id":"@@first-model@@","id":"shannon"'
+
+  - it: leaves a new account waiting for the admin, since nothing else stands in front of sign-up
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: 'DEFAULT_USER_ROLE = "pending"'
+
+  - it: sets Open WebUI up after each install and upgrade, with the admin key the chart created
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-admin
+                key: api-key
+
   - it: has no GitHub sign-in until a GitHub App is named
     template: signin.yaml
     asserts:
