@@ -15,6 +15,9 @@ tests:
       - notMatchRegex:
           path: spec.template.spec.containers[0].command[2]
           pattern: apk add
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded
 
   - it: converges tool servers without installing anything at run time
     template: tool-servers.yaml
