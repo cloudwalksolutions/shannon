@@ -21,7 +21,7 @@ model server you run.
 
 ```sh
 helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.0 \
+  --version 0.2.1 \
   --set open-webui.openaiBaseApiUrl=https://your-llm-server/v1 \
   --wait --timeout 15m
 ```
@@ -93,12 +93,11 @@ a setting changed in your values is applied without touching the UI.
 helm uninstall shannon
 ```
 
-This deletes the volume that holds everyone's chats, accounts and files. Back it up first if
-you want them.
-
-Two Secrets are left on purpose, so that a reinstall keeps the same admin password and terminal
-key. Delete them to remove Shannon completely:
+Three things are left on purpose, so that a reinstall under the same name finds your team's
+work: the volume that holds everyone's chats, accounts and files, and two Secrets with the admin
+password and the terminal's key. Delete them to remove Shannon completely:
 
 ```sh
+kubectl delete pvc shannon-open-webui
 kubectl delete secret shannon-admin shannon-terminal
 ```
