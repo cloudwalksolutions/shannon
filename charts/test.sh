@@ -4,6 +4,10 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+for chart in "$CHARTS"/*/; do
+  helm dependency build --repository-config /dev/null "$chart" >/dev/null
+done
+
 helm unittest "$CHARTS"/*/
 
 for script in "$CHARTS"/*/tests/*.sh; do

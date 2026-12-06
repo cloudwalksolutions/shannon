@@ -6,3 +6,9 @@ githubAppClientId: ""
 accessVerifyService: ""
 emailHeader: ""
 secret: ""
+
+open-webui:
+  ollama:
+    enabled: false
+  pipelines:
+    enabled: false
