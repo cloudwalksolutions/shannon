@@ -8,6 +8,10 @@ spec="$(dirname "$0")/bases.json"
 . "$(dirname "$0")/open-webui.sh"
 wait_for_open_webui
 
+named() {
+  api "/knowledge/search?query=$2" | jq -c --arg n "$1" '[.items[] | select(.name == $n) | .id]'
+}
+
 ids='{}'
 count=$(jq '.bases | length' "$spec")
 i=0
@@ -15,13 +19,18 @@ while [ "$i" -lt "$count" ]; do
   base=$(jq -c ".bases[$i]" "$spec")
   name=$(printf '%s' "$base" | jq -r .name)
   query=$(jq -rn --arg n "$name" '$n | @uri')
-  found=$(api "/knowledge/search?query=$query" | jq -c --arg n "$name" '[.items[] | select(.name == $n) | .id]')
+  found=$(named "$name" "$query")
 
   case $(printf '%s' "$found" | jq length) in
     0)
       [ "$mode" = create ] || { echo "no knowledge base is named '$name'"; exit 1; }
-      id=$(jq -n --argjson b "$base" '{name: $b.name, description: ($b.description // ""), access_grants: []}' \
-           | api /knowledge/create -X POST --data @- | jq -r .id) ;;
+      made=$(jq -n --argjson b "$base" '{name: $b.name, description: ($b.description // ""), access_grants: []}' \
+             | api /knowledge/create -X POST --data @- | jq -r .id)
+      id=$(named "$name" "$query" | jq -r 'sort | first')
+      if [ "$id" != "$made" ]; then
+        api "/knowledge/$made/delete" -X DELETE >/dev/null
+        echo "another pod created '$name' at the same moment: keeping $id"
+      fi ;;
     1)
       id=$(printf '%s' "$found" | jq -r '.[0]') ;;
     *)
