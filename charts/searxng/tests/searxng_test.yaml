@@ -1,0 +1,66 @@
+suite: a search engine an app calls from inside the cluster
+templates:
+  - searxng.yaml
+release:
+  name: team-ai
+tests:
+  - it: is reached inside the cluster only, at a name built from the release
+    documentSelector:
+      path: kind
+      value: Service
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-ai-searxng
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 8080
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: searxng
+            app.kubernetes.io/instance: team-ai
+
+  - it: runs SearXNG where the Service finds it, as a user that is not root, reading the settings
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: searxng
+            app.kubernetes.io/instance: team-ai
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: config
+            mountPath: /etc/searxng/settings.yml
+            subPath: settings.yml
+      - equal:
+          path: spec.template.spec.volumes[0].configMap.name
+          value: team-ai-searxng
+
+  - it: restarts when its settings change, since SearXNG reads them once
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/settings"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: answers in JSON, which is how an app calls it
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["settings.yml"]
+          pattern: 'formats: \[html, json\]'

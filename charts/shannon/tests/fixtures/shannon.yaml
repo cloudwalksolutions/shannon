@@ -55,6 +55,9 @@ terminals:
       key: "@@OPEN_TERMINAL_API_KEY@@"
       everyone: true
 
+searxng:
+  enabled: false
+
 openWebui:
   apiKeyKey: shannon-api-key
   defaultUserRole: user

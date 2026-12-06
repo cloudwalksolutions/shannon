@@ -60,3 +60,7 @@ jq -e 'index("stand-in")' <<<"$models" >/dev/null \
 base="$(curl -sS "$url/api/v1/models/model?id=shannon" -H "Authorization: Bearer $api_key" | jq -r '.base_model_id // empty')"
 [[ "$base" == stand-in ]] && ok "the Shannon model is set up on the first model the server serves" \
   || { show_pods; die "the Shannon model sits on '${base:-nothing}', not the server's stand-in"; }
+
+searched="$(kubectl get --raw '/api/v1/namespaces/default/services/shannon-searxng:8080/proxy/search?q=shannon&format=json' 2>&1 | jq -r '.query' 2>/dev/null || true)"
+[[ "$searched" == shannon ]] && ok "the install has a search engine of its own, which answers in JSON" \
+  || { show_pods; die "no search engine answered a JSON search: got '${searched:-nothing}'"; }

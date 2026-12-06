@@ -10,6 +10,14 @@
 http://{{ include "shannon.code" . }}-open-webui
 {{- end -}}
 
+{{- define "shannon.ownWebSearch" -}}
+{{- if .Values.searxng.enabled -}}
+{{ dict "ENABLE_WEB_SEARCH" true "WEB_SEARCH_ENGINE" "searxng" "SEARXNG_QUERY_URL" (printf "http://%s-searxng:8080/search?q=<query>" .Release.Name) | toJson }}
+{{- else -}}
+{}
+{{- end -}}
+{{- end -}}
+
 {{- define "shannon.apiKeySecret" -}}
 {{ include "shannon.code" . }}{{ if .Values.admin.create }}-admin{{ end }}
 {{- end -}}

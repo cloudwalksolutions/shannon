@@ -15,13 +15,14 @@ admin:
   name: Admin
   email: admin@shannon.local
 groups: []
+searxng:
+  enabled: true
 openWebui:
   defaultUserRole: pending
   model:
     id: shannon
     name: Shannon
-  webSearch:
-    ENABLE_WEB_SEARCH: false
+  webSearch: {}
   defaults:
     DEFAULT_MODELS: shannon
     DEFAULT_PINNED_MODELS: shannon

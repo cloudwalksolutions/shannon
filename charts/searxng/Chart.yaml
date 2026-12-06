@@ -1,0 +1,5 @@
+apiVersion: v2
+name: searxng
+description: SearXNG, a search engine an app can call from inside the cluster
+type: application
+version: 0.1.0
