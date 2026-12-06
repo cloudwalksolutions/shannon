@@ -2,7 +2,8 @@
 
 Your team's AI, running on hardware you own.
 
-This repository is being filled in piece by piece. What is here today:
+Shannon is an assistant a whole team shares: it chats on your own model, searches the web, runs
+code and draws, all inside your network. What is in this repository:
 
 | Path | What it is |
 |---|---|
@@ -23,58 +24,23 @@ helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon --version <
   --set open-webui.openaiBaseApiUrl=<your server>/v1
 ```
 
-`charts/shannon` installs Open WebUI as a dependency, configured
-under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
-OpenAI-compatible server you point it at. With no values it installs Open WebUI, named for the
-release, creates its first admin, and sets up a model named Shannon on the first model your
-server serves (`openWebui.model.base_model_id` names another). New accounts wait for the admin
-to approve them unless `openWebui.defaultUserRole` says otherwise. Everything else Shannon adds
-turns on with its own
-setting and, for now, takes what it needs as plain values (who the groups are, which header
-carries a person's email). `networkPolicies.cilium: true` adds its Cilium policies, on a
-cluster that runs Cilium.
+That one command gives you the chat with a model named Shannon, web search through a private
+SearXNG, a terminal that runs code, and an admin account. The guide at
+[shannon.money](https://shannon.money/docs/install/) takes it from there, and is written in
+this repository:
+
+- [Install](docs/install.md): what you need, signing in, letting your team in, upgrading.
+- [Features](docs/features.md): web search, the terminal, image generation with ComfyUI, GitHub
+  as yourself, knowledge bases.
+- [Configuration](docs/configuration.md): every setting, and how Shannon applies them.
 
 The charts are plain Helm and know nothing of the tool that deploys them: what Shannon sets up
-through Open WebUI's API runs as Helm hooks, after each install and upgrade. Under those Cilium
-policies only developers' terminals may read the GitHub sign-in's list of developers;
-`developerListCallers` names any other pods that may, each as a set of pod labels.
+through Open WebUI's API runs as Helm hooks, after each install and upgrade.
 
-The admin signs in as `admin.email` (`admin@shannon.local` unless you set it) with the password
-the chart generated:
+## Working on it
 
-```sh
-kubectl get secret <release>-admin -o jsonpath='{.data.password}' | base64 -d
-```
-
-The same Secret holds that admin's API key, `api-key`, which Shannon's own setup uses. An
-install over an Open WebUI that already has an admin sets `admin.create: false`.
-
-Everyone gets a terminal to run code in: the chart runs `images/open-terminal` beside Open
-WebUI, generates its key into the Secret `<release>-terminal`, and registers it, with an
-account in it for each person. `terminal.image` names another image, such as the smaller
-[open-terminal](https://github.com/open-webui/open-terminal) it is built from (ours is 3.3 GB).
-`terminal.enabled: false` leaves it out, for an install that declares its own under `services`
-and `terminals`.
-
-The chart pins the Open WebUI release its setup is written for, under `open-webui.image.tag`.
-
-Web search is on, through a [SearXNG](https://docs.searxng.org) the chart installs beside Open
-WebUI from `charts/searxng`. To use a search engine you already run, set
-`searxng.enabled: false` and put Open WebUI's web search settings under `openWebui.webSearch`.
-
-Image generation turns on when you name a [ComfyUI](https://www.comfy.org) that also serves
-its tools over MCP, as [llm-server](https://github.com/cloudwalksolutions/llm-server)'s does:
-
-```yaml
-comfyui:
-  url: https://comfyui.example
-  apiKeyKey: comfyui-api-key
-  mcpKeyKey: comfyui-mcp-key
-```
-
-The two keys name entries in a Secret called after the release, which you create. Shannon then
-draws with ComfyUI from the chat and can call its tools. The workflow it sends is for Z-Image
-Turbo; `comfyui.model`, `workflow`, `nodes`, `size` and `steps` change it for another model.
+`AGENTS.md` has the gates and the rules for a change. The site at shannon.money is `site/`,
+built from `docs/` and deployed from `main`.
 
 ```sh
 charts/test.sh

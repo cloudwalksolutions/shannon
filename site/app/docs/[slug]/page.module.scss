@@ -1,0 +1,145 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.layout {
+  @include container;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $spacing-2xl;
+  padding-top: $spacing-3xl;
+  padding-bottom: $spacing-4xl;
+
+  @include lg-up {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: $spacing-4xl;
+  }
+}
+
+.side {
+  @include lg-up {
+    position: sticky;
+    top: 6.5rem;
+    align-self: start;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm $spacing-lg;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include lg-up {
+      flex-direction: column;
+    }
+  }
+
+  a {
+    color: $text-secondary;
+    font-size: $font-size-sm;
+    text-decoration: none;
+
+    &:hover {
+      color: $text-heading;
+    }
+  }
+}
+
+.sideTitle {
+  @include eyebrow;
+  margin-bottom: $spacing-md;
+}
+
+.current {
+  color: $text-heading !important;
+  font-weight: $font-weight-medium;
+}
+
+.article {
+  max-width: 46rem;
+  color: $text-secondary;
+  line-height: 1.7;
+
+  h1 {
+    @include heading-1;
+    margin-bottom: $spacing-lg;
+  }
+
+  h2 {
+    margin: $spacing-3xl 0 $spacing-md;
+    padding-top: $spacing-lg;
+    border-top: 1px solid $rule;
+    color: $text-heading;
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-semibold;
+    letter-spacing: $letter-spacing-heading;
+  }
+
+  p,
+  ul,
+  ol,
+  pre,
+  table {
+    margin: 0 0 $spacing-lg;
+  }
+
+  ul,
+  ol {
+    padding-left: $spacing-lg;
+  }
+
+  li {
+    margin-bottom: $spacing-xs;
+  }
+
+  strong {
+    color: $text-heading;
+    font-weight: $font-weight-medium;
+  }
+
+  code {
+    padding: 0.1em 0.35em;
+    background: $accent-wash;
+    border-radius: $radius-sm;
+    color: $text-primary;
+    font-size: 0.9em;
+  }
+
+  pre {
+    padding: $spacing-md $spacing-lg;
+    overflow-x: auto;
+    background: $ink-950;
+    border: 1px solid $rule-strong;
+    border-radius: $radius-lg;
+    font-size: $font-size-sm;
+    line-height: 1.7;
+
+    code {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: $font-size-sm;
+  }
+
+  th,
+  td {
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid $rule;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: $text-heading;
+    font-weight: $font-weight-medium;
+    background: $surface;
+  }
+}
