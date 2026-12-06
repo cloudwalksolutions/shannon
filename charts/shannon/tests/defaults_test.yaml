@@ -114,6 +114,16 @@ tests:
           path: data["connections.json"]
           pattern: '"principal_id": "\*"'
 
+  - it: opens the Shannon model with that terminal already chosen
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"terminalId":"team-ai"'
+
   - it: gives Open WebUI the terminal's key from its Secret, never from values
     template: terminals.yaml
     documentSelector:

@@ -12,7 +12,8 @@
 {{- $_ := set $model "meta" (merge (dict "toolIds" ($toolIds | uniq)) ($model.meta | default dict)) -}}
 {{- end }}
 {{- $termMeta := dict -}}
-{{- with $ow.defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
+{{- $defaultTerminal := $ow.defaultTerminal | default (ternary $code "" .Values.terminal.enabled) -}}
+{{- with $defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
 {{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
 {{- $knowledge := .Values.knowledge -}}
 {{- $prompts := list -}}
@@ -242,7 +243,7 @@ spec:
                 || { echo "image settings did not take"; exit 1; }
               {{- end }}
               for model_id in $(jq -r '.models[].id' /tmp/models.json); do
-                {{- with $ow.defaultTerminal }}
+                {{- with $defaultTerminal }}
                 api "/models/model?id=$model_id" | jq -e --arg t {{ . | quote }} '.meta.terminalId == $t' >/dev/null \
                   || { echo "model $model_id does not open with terminal {{ . }}"; exit 1; }
                 {{- end }}
