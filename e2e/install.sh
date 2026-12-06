@@ -27,6 +27,7 @@ show_pods() {
   kubectl logs --all-containers --tail=50 -l job-name=shannon-open-webui-config >&2 || true
 }
 
+"$here/clean.sh"
 k3d cluster create "$cluster" --kubeconfig-update-default=false --wait >/dev/null
 k3d kubeconfig get "$cluster" >"$KUBECONFIG"
 

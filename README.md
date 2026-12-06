@@ -60,7 +60,16 @@ e2e/install.sh
 
 installs the chart on a throwaway [k3d](https://k3d.io) cluster against a stand-in LLM server,
 and deletes the cluster when it is done. It needs `docker`, `k3d`, `kubectl`, `helm`, `curl`
-and `jq`, and leaves your kubeconfig alone.
+and `jq`, and leaves your kubeconfig alone. A run that is killed cannot clean up after itself;
+the next run removes what it left, and so does
+
+```sh
+make clean
+```
+
+which removes everything the tests here put on a machine: clusters and volumes named for an
+install test that is no longer running, the `shannon-terminal` image built below, and the chart
+dependencies `charts/test.sh` downloads.
 
 ## `images/open-terminal`
 
@@ -70,8 +79,8 @@ the top of the `Dockerfile`. Each person gets their own account inside the termi
 `test.sh` proves every tool runs as an account created after the image was built:
 
 ```sh
-docker build -t terminal images/open-terminal
-images/open-terminal/test.sh terminal
+docker build -t shannon-terminal images/open-terminal
+images/open-terminal/test.sh shannon-terminal
 ```
 
 ## `images/github-proxy`
