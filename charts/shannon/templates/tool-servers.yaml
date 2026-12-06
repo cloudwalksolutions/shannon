@@ -1,9 +1,25 @@
-{{- $ts := .Values.toolServers -}}
-{{- if $ts -}}
+{{- $ts := .Values.toolServers | default dict -}}
+{{- $comfyui := .Values.comfyui -}}
+{{- if or $ts $comfyui.url -}}
 {{- $code := include "shannon.code" . -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
-{{- $maxSpecChars := required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
+{{- $maxSpecChars := 45000 -}}
+{{- if $ts }}
+{{- $maxSpecChars = required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
+{{- end }}
 {{- $declared := $ts.connections | default list -}}
+{{- $secretEnv := deepCopy ($ts.secretEnv | default dict) -}}
+{{- if $comfyui.url }}
+{{- $declared = append $declared (dict
+      "url" $comfyui.url
+      "path" $comfyui.mcpPath
+      "type" "mcp"
+      "auth_type" "bearer"
+      "key" "@@COMFYUI_MCP_KEY@@"
+      "everyone" true
+      "info" (dict "id" "comfyui" "name" "ComfyUI" "description" "Generate images")) -}}
+{{- $_ := set $secretEnv "COMFYUI_MCP_KEY" (required "comfyui.mcpKeyKey is required: the Secret key holding ComfyUI's MCP key" $comfyui.mcpKeyKey) -}}
+{{- end }}
 {{- with $ts.github }}
 {{- range $org := include "shannon.githubOrgs" $ | fromJsonArray }}
 {{- $declared = append $declared (dict
@@ -77,11 +93,11 @@ spec:
             - name: API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ $code }}
+                  name: {{ include "shannon.apiKeySecret" $ }}
                   key: {{ include "shannon.openWebuiKeyKey" $ }}
             - name: BASE_URL
               value: {{ $base }}
-            {{- range $env, $key := $ts.secretEnv }}
+            {{- range $env, $key := $secretEnv }}
             - name: {{ $env }}
               valueFrom:
                 secretKeyRef:
@@ -95,7 +111,7 @@ spec:
               set -eu -o pipefail
               . /etc/connections/open-webui.sh
               cp /etc/connections/connections.json /tmp/connections.json
-              substitute_secrets /tmp/connections.json {{ keys ($ts.secretEnv | default dict) | sortAlpha | join " " }}
+              substitute_secrets /tmp/connections.json {{ keys $secretEnv | sortAlpha | join " " }}
               wait_for_open_webui
               sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
               mv /tmp/granted.json /tmp/connections.json

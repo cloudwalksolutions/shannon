@@ -25,6 +25,8 @@ show_pods() {
   kubectl logs --all-containers --tail=50 -l job-name=shannon-terminals >&2 || true
   kubectl logs --all-containers --tail=50 -l job-name=shannon-admin >&2 || true
   kubectl logs --all-containers --tail=50 -l job-name=shannon-open-webui-config >&2 || true
+  kubectl logs --all-containers --tail=50 -l job-name=shannon-tool-servers >&2 || true
+  kubectl logs --all-containers --tail=50 -l app=comfyui >&2 || true
 }
 
 "$here/clean.sh"
@@ -88,3 +90,21 @@ own_user="$(kubectl exec deployment/shannon-open-terminal -- whoami)"
 jq -e --arg own "$own_user" '.exit_code == 0 and ([.output[].data] | join("") | test("ran-42 as (?!\($own)\\b)\\S+"))' <<<"$ran" >/dev/null 2>&1 \
   && ok "that terminal runs a command in the account of the person who asked, not its own" \
   || { show_pods; die "the terminal did not run a command for a person: $ran"; }
+
+kubectl apply -f "$here/comfyui.yaml" >/dev/null
+kubectl rollout status deployment/comfyui --timeout=180s >/dev/null
+helm upgrade shannon "$CHARTS/shannon" --reuse-values \
+  --set comfyui.url=http://comfyui:8188 \
+  --set comfyui.apiKeyKey=comfyui-api-key \
+  --set comfyui.mcpKeyKey=comfyui-mcp-key \
+  --wait --timeout 5m >/dev/null || { show_pods; die "the chart did not upgrade with a ComfyUI set"; }
+
+[[ "$(read_admin api-key)" == "$api_key" ]] && ok "an upgrade keeps the admin API key, so nothing that holds it breaks" \
+  || { show_pods; die "the upgrade replaced the admin API key"; }
+
+images="$(curl -sS "$url/api/v1/images/config" -H "Authorization: Bearer $api_key")"
+tools="$(curl -sS "$url/api/v1/configs/tool_servers" -H "Authorization: Bearer $api_key")"
+jq -e '.ENABLE_IMAGE_GENERATION and any(.IMAGE_CONNECTIONS[]; .url == "http://comfyui:8188")' <<<"$images" >/dev/null 2>&1 \
+  && jq -e 'any(.TOOL_SERVER_CONNECTIONS[]; .info.id == "comfyui" and .url == "http://comfyui:8188/mcp")' <<<"$tools" >/dev/null 2>&1 \
+  && ok "naming a ComfyUI turns on image generation and its tools, both checked against that server" \
+  || { show_pods; die "a ComfyUI was set, but Open WebUI has images '$images' and tools '$tools'"; }

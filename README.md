@@ -62,6 +62,20 @@ Web search is on, through a [SearXNG](https://docs.searxng.org) the chart instal
 WebUI from `charts/searxng`. To use a search engine you already run, set
 `searxng.enabled: false` and put Open WebUI's web search settings under `openWebui.webSearch`.
 
+Image generation turns on when you name a [ComfyUI](https://www.comfy.org) that also serves
+its tools over MCP, as [llm-server](https://github.com/cloudwalksolutions/llm-server)'s does:
+
+```yaml
+comfyui:
+  url: https://comfyui.example
+  apiKeyKey: comfyui-api-key
+  mcpKeyKey: comfyui-mcp-key
+```
+
+The two keys name entries in a Secret called after the release, which you create. Shannon then
+draws with ComfyUI from the chat and can call its tools. The workflow it sends is for Z-Image
+Turbo; `comfyui.model`, `workflow`, `nodes`, `size` and `steps` change it for another model.
+
 ```sh
 charts/test.sh
 ```

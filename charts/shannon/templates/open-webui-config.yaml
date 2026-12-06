@@ -11,11 +11,26 @@
 {{- end }}
 {{- $_ := set $model "meta" (merge (dict "toolIds" ($toolIds | uniq)) ($model.meta | default dict)) -}}
 {{- end }}
+{{- if .Values.comfyui.url }}
+{{- $toolIds := append (($model.meta | default dict).toolIds | default list) "server:mcp:comfyui" -}}
+{{- $_ := set $model "meta" (merge (dict "toolIds" ($toolIds | uniq)) ($model.meta | default dict)) -}}
+{{- end }}
 {{- $termMeta := dict -}}
 {{- $defaultTerminal := $ow.defaultTerminal | default (ternary $code "" .Values.terminal.enabled) -}}
 {{- with $defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
 {{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
 {{- $knowledge := .Values.knowledge -}}
+{{- $images := $ow.images -}}
+{{- with .Values.comfyui }}
+{{- if and .url (not $images) }}
+{{- $images = dict
+      "enabled" true
+      "keyKey" .apiKeyKey
+      "defaultModel" (printf "comfyui:%s" .model)
+      "connection" (dict "id" "comfyui" "name" "ComfyUI" "type" "comfyui" "url" .url
+        "config" (dict "size" .size "steps" .steps "nodes" .nodes "workflow" .workflow)) -}}
+{{- end }}
+{{- end }}
 {{- $prompts := list -}}
 {{- range $ow.prompts }}
 {{- if not (regexMatch "^[a-zA-Z0-9-]+$" .command) }}
@@ -81,7 +96,7 @@ data:
   {{- with $ow.codeExecution }}
   code-execution.json: {{ toJson . | quote }}
   {{- end }}
-  {{- with $ow.images }}
+  {{- with $images }}
   {{- range .connection.config.nodes }}
   {{- if not (kindIs "string" .type) }}
   {{- fail (printf "image node %s has type %v; quote it, as in type: \"n\"" .key .type) }}
@@ -129,7 +144,7 @@ spec:
                   key: {{ include "shannon.openWebuiKeyKey" . }}
             - name: BASE_URL
               value: {{ include "shannon.openWebuiUrl" . }}
-            {{- with $ow.images }}
+            {{- with $images }}
             - name: IMAGE_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -181,7 +196,7 @@ spec:
               api /configs/code_execution | jq --slurpfile want "$c/code-execution.json" '. + $want[0]' \
                 | api /configs/code_execution -X POST --data @- >/dev/null
               {{- end }}
-              {{- if $ow.images }}
+              {{- if $images }}
               jq --arg key "$IMAGE_API_KEY" '.IMAGE_CONNECTIONS[0].key = $key' "$c/images.json" >/tmp/images.json
               api /images/config | jq --slurpfile want /tmp/images.json \
                   '$want[0] as $w | . + ($w | del(.IMAGE_CONNECTIONS))
@@ -236,7 +251,7 @@ spec:
               {{- if $ow.codeExecution }}
               api /configs/code_execution | jq -e --slurpfile want "$c/code-execution.json" 'contains($want[0])' >/dev/null
               {{- end }}
-              {{- if $ow.images }}
+              {{- if $images }}
               api /images/config | jq -e --slurpfile want /tmp/images.json \
                   '$want[0] as $w | (del(.IMAGE_CONNECTIONS) | contains($w | del(.IMAGE_CONNECTIONS)))
                    and any(.IMAGE_CONNECTIONS[]; contains($w.IMAGE_CONNECTIONS[0]))' >/dev/null \

@@ -22,7 +22,8 @@ done
 matches() { [ "$(printf '%s' "$data" | jq -r "$1")" = "$(jq -r "$1" "$STATE")" ]; }
 case "$url" in
   */health) ;;
-  */api/v1/auths/) [ "$bearer" = "$(jq -r '.key // "none"' "$STATE")" ] || exit 22 ;;
+  */api/v1/auths/) [ "$bearer" = session ] || exit 22 ;;
+  */api/v1/configs/tool_servers) [ "$bearer" = "$(jq -r '.key // "none"' "$STATE")" ] || exit 22 ;;
   */api/v1/auths/signin) matches .email && matches .password && echo '{"token":"session"}' || exit 22 ;;
   */api/v1/auths/signup)
     [ "$(jq -r '.email // ""' "$STATE")" = "" ] || exit 22
