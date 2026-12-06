@@ -1,9 +1,17 @@
-{{- $t := .Values.terminals -}}
-{{- if $t -}}
+{{- $t := .Values.terminals | default dict -}}
 {{- $code := include "shannon.code" . -}}
+{{- $wanted := $t.connections | default list -}}
+{{- if .Values.terminal.enabled -}}
+{{- $wanted = prepend $wanted (dict
+      "id" $code
+      "url" (printf "http://%s-open-terminal:8000" $code)
+      "key" "@@SHANNON_TERMINAL_KEY@@"
+      "everyone" true) -}}
+{{- end -}}
+{{- if $wanted -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
 {{- $conns := list -}}
-{{- range $t.connections }}
+{{- range $wanted }}
 {{- if or (not .id) (not .url) }}
 {{- fail "every terminal connection needs an id and a url" }}
 {{- end }}
@@ -53,6 +61,9 @@ metadata:
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+    helm.sh/hook-weight: "1"
 spec:
   backoffLimit: 4
   template:
@@ -65,10 +76,17 @@ spec:
             - name: API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ $code }}
+                  name: {{ include "shannon.apiKeySecret" $ }}
                   key: {{ include "shannon.openWebuiKeyKey" $ }}
             - name: BASE_URL
               value: {{ $base }}
+            {{- if .Values.terminal.enabled }}
+            - name: SHANNON_TERMINAL_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "shannon.terminalSecret" . }}
+                  key: api-key
+            {{- end }}
             {{- range $env, $key := $t.secretEnv }}
             - name: {{ $env }}
               valueFrom:
@@ -83,7 +101,7 @@ spec:
               set -eu -o pipefail
               . /etc/connections/open-webui.sh
               cp /etc/connections/connections.json /tmp/connections.json
-              substitute_secrets /tmp/connections.json {{ keys ($t.secretEnv | default dict) | sortAlpha | join " " }}
+              substitute_secrets /tmp/connections.json {{ concat (keys ($t.secretEnv | default dict) | sortAlpha) (ternary (list "SHANNON_TERMINAL_KEY") list .Values.terminal.enabled) | join " " }}
               wait_for_open_webui
               sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
               mv /tmp/granted.json /tmp/connections.json

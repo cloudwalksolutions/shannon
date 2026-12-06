@@ -35,6 +35,15 @@ kubectl get secret <release>-admin -o jsonpath='{.data.password}' | base64 -d
 The same Secret holds that admin's API key, `api-key`, which Shannon's own setup uses. An
 install over an Open WebUI that already has an admin sets `admin.create: false`.
 
+Everyone gets a terminal to run code in: the chart runs `images/open-terminal` beside Open
+WebUI, generates its key into the Secret `<release>-terminal`, and registers it, with an
+account in it for each person. `terminal.image` names another image, such as the smaller
+[open-terminal](https://github.com/open-webui/open-terminal) it is built from (ours is 3.3 GB).
+`terminal.enabled: false` leaves it out, for an install that declares its own under `services`
+and `terminals`.
+
+The chart pins the Open WebUI release its setup is written for, under `open-webui.image.tag`.
+
 Web search is on, through a [SearXNG](https://docs.searxng.org) the chart installs beside Open
 WebUI from `charts/searxng`. To use a search engine you already run, set
 `searxng.enabled: false` and put Open WebUI's web search settings under `openWebui.webSearch`.

@@ -17,6 +17,9 @@ admin:
 groups: []
 searxng:
   enabled: true
+terminal:
+  enabled: true
+  image: ghcr.io/cloudwalksolutions/open-terminal:da876f5a5c839098ee532a2d78366128715cabf3@sha256:4863ccdeb91c977249360ec9d8997e22964208c92962077d7a690f2d31c3c422
 openWebui:
   defaultUserRole: pending
   model:
@@ -28,6 +31,8 @@ openWebui:
     DEFAULT_PINNED_MODELS: shannon
 
 open-webui:
+  image:
+    tag: "0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22"
   extraEnvVars:
     - name: ENABLE_API_KEYS
       value: "true"

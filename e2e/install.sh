@@ -21,6 +21,8 @@ show_pods() {
   kubectl get pods -o wide >&2 || true
   kubectl describe pods >&2 || true
   kubectl logs --all-containers --tail=50 -l app.kubernetes.io/component=open-webui >&2 || true
+  kubectl logs --all-containers --tail=50 -l app.kubernetes.io/name=shannon-open-terminal >&2 || true
+  kubectl logs --all-containers --tail=50 -l job-name=shannon-terminals >&2 || true
   kubectl logs --all-containers --tail=50 -l job-name=shannon-admin >&2 || true
   kubectl logs --all-containers --tail=50 -l job-name=shannon-open-webui-config >&2 || true
 }
@@ -34,7 +36,8 @@ kubectl rollout status deployment/llm --timeout=180s >/dev/null
 helm dependency build --repository-config /dev/null "$CHARTS/shannon" >/dev/null
 helm install shannon "$CHARTS/shannon" \
   --set open-webui.openaiBaseApiUrl=http://llm:8000/v1 \
-  --wait --timeout 20m >/dev/null || { show_pods; die "the chart did not install"; }
+  --set terminal.image=ghcr.io/open-webui/open-terminal:0.18.6@sha256:1d8ffeb6bc4b3d010d708af8efacb06981d838731289d311da0153e17838c969 \
+  --wait --timeout 5m >/dev/null || { show_pods; die "the chart did not install"; }
 ok "the chart installs with nothing set but the LLM server's address"
 
 kubectl port-forward service/shannon-open-webui :80 >"$work/forward" 2>&1 &
@@ -64,3 +67,17 @@ base="$(curl -sS "$url/api/v1/models/model?id=shannon" -H "Authorization: Bearer
 searched="$(kubectl get --raw '/api/v1/namespaces/default/services/shannon-searxng:8080/proxy/search?q=shannon&format=json' 2>&1 | jq -r '.query' 2>/dev/null || true)"
 [[ "$searched" == shannon ]] && ok "the install has a search engine of its own, which answers in JSON" \
   || { show_pods; die "no search engine answered a JSON search: got '${searched:-nothing}'"; }
+
+terminals="$(curl -sS "$url/api/v1/configs/machines" -H "Authorization: Bearer $api_key")"
+jq -e '[.[][]? | select(.enabled) | .id] == ["shannon"]' <<<"$terminals" >/dev/null 2>&1 \
+  && ok "Open WebUI has the install's shared terminal to run code in" \
+  || { show_pods; die "Open WebUI's terminals are not the install's shared one: $terminals"; }
+
+ran="$(kubectl exec deployment/shannon-open-terminal -- sh -c '
+  curl -sS "http://localhost:8000/execute?wait=30" \
+    -H "Authorization: Bearer $OPEN_TERMINAL_API_KEY" -H "X-User-Id: ada" -H "Content-Type: application/json" \
+    --data "{\"command\": \"echo ran-\$((6 * 7)) as \$(whoami)\"}"' 2>&1 || true)"
+own_user="$(kubectl exec deployment/shannon-open-terminal -- whoami)"
+jq -e --arg own "$own_user" '.exit_code == 0 and ([.output[].data] | join("") | test("ran-42 as (?!\($own)\\b)\\S+"))' <<<"$ran" >/dev/null 2>&1 \
+  && ok "that terminal runs a command in the account of the person who asked, not its own" \
+  || { show_pods; die "the terminal did not run a command for a person: $ran"; }

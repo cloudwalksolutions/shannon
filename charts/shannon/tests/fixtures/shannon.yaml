@@ -58,6 +58,9 @@ terminals:
 searxng:
   enabled: false
 
+terminal:
+  enabled: false
+
 openWebui:
   apiKeyKey: shannon-api-key
   defaultUserRole: user
