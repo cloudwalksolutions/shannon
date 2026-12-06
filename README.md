@@ -8,15 +8,16 @@ This repository is being filled in piece by piece. What is here today:
 |---|---|
 | `images/github-proxy` | Lets each developer use GitHub from Shannon as themselves |
 | `images/open-terminal` | The terminal Shannon runs code in, with the toolchains a developer expects |
-| `charts/shannon` | What Shannon runs beside Open WebUI: its settings, tools, terminals, knowledge and GitHub sign-in |
+| `charts/shannon` | Open WebUI, plus what Shannon adds to it: its settings, tools, terminals, knowledge and GitHub sign-in |
 | `charts/shannon-terminal` | One developer's own terminal, acting on GitHub as them |
 
 ## The charts
 
-Neither chart is published yet, and `charts/shannon` does not install Open WebUI itself: today it
-expects Open WebUI, a Postgres database and a Secret to exist beside it, and takes everything
-about its surroundings as plain values (who the groups are, which header carries a person's
-email, which image has `curl` and `jq`). A single installable chart is the next step.
+Neither chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
+under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
+OpenAI-compatible server you point it at. It still expects a Postgres database and a Secret to
+exist beside it, and takes everything about its surroundings as plain values (who the groups
+are, which header carries a person's email, which image has `curl` and `jq`).
 
 ```sh
 charts/test.sh

@@ -1,0 +1,58 @@
+suite: Open WebUI installed by this chart
+release:
+  name: shannon
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: runs no model server or pipeline of its own, since the models are served elsewhere
+    template: charts/open-webui/templates/workload-manager.yaml
+    set:
+      open-webui.openaiBaseApiUrl: https://llm.example.ai/v1
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ENABLE_OLLAMA_API
+            value: "False"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPENAI_API_BASE_URL
+            value: https://llm.example.ai/v1
+
+  - it: keeps the Service name everything in the chart calls
+    template: charts/open-webui/templates/service.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: shannon-open-webui
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/instance: shannon
+            app.kubernetes.io/component: open-webui
+
+  - it: keeps the volume claim an existing install already wrote its data to
+    template: charts/open-webui/templates/pvc.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: shannon-open-webui
+
+  - it: keeps the pod selector, which an existing StatefulSet cannot change
+    template: charts/open-webui/templates/workload-manager.yaml
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: metadata.name
+          value: shannon-open-webui
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/instance: shannon
+            app.kubernetes.io/component: open-webui
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: shannon-open-webui

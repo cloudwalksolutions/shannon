@@ -1,5 +1,9 @@
 apiVersion: v2
 name: shannon
-description: What Shannon runs beside Open WebUI, fed every fact as a value
+description: Shannon, with the Open WebUI it runs on
 type: application
 version: 0.1.0
+dependencies:
+  - name: open-webui
+    version: 18.4.0
+    repository: oci://ghcr.io/open-webui/helm-charts
