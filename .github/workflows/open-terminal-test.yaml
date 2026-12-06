@@ -1,0 +1,43 @@
+name: Terminal image test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - images/open-terminal/**
+      - .github/workflows/open-terminal-test.yaml
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/open-terminal
+
+jobs:
+  open-terminal:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Make room for the image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: images/open-terminal
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: terminal:${{ matrix.arch }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:cache-${{ matrix.arch }}
+
+      - name: Every tool runs as a fresh account
+        run: images/open-terminal/test.sh terminal:${{ matrix.arch }}

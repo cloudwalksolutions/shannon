@@ -7,6 +7,19 @@ This repository is being filled in piece by piece. What is here today:
 | Path | What it is |
 |---|---|
 | `images/github-proxy` | Lets each developer use GitHub from Shannon as themselves |
+| `images/open-terminal` | The terminal Shannon runs code in, with the toolchains a developer expects |
+
+## `images/open-terminal`
+
+Open Terminal's image with Go, Rust, Zig, Haskell, TypeScript, Playwright with Chromium, kubectl,
+Helm, the Google Cloud and GitHub CLIs, PostgreSQL and Redis added. Every version is an `ARG` at
+the top of the `Dockerfile`. Each person gets their own account inside the terminal, so
+`test.sh` proves every tool runs as an account created after the image was built:
+
+```sh
+docker build -t terminal images/open-terminal
+images/open-terminal/test.sh terminal
+```
 
 ## `images/github-proxy`
 
