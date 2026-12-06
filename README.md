@@ -60,7 +60,14 @@ e2e/install.sh
 
 installs the chart on a throwaway [k3d](https://k3d.io) cluster against a stand-in LLM server,
 and deletes the cluster when it is done. It needs `docker`, `k3d`, `kubectl`, `helm`, `curl`
-and `jq`, and leaves your kubeconfig alone.
+and `jq`, and leaves your kubeconfig alone. A run that is killed cannot clean up after itself;
+the next run removes what it left, and so does
+
+```sh
+make clean
+```
+
+which touches only clusters and volumes named for an install test that is no longer running.
 
 ## `images/open-terminal`
 

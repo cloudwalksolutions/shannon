@@ -29,4 +29,6 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/k3d" | sha256sum -c -
           sudo install "$RUNNER_TEMP/k3d" /usr/local/bin/k3d
 
+      - run: e2e/tests/clean.sh
+
       - run: e2e/install.sh
