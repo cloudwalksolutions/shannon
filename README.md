@@ -27,6 +27,14 @@ charts/test.sh
 
 needs `helm` and its [unittest plugin](https://github.com/helm-unittest/helm-unittest).
 
+```sh
+e2e/install.sh
+```
+
+installs the chart on a throwaway [k3d](https://k3d.io) cluster against a stand-in LLM server,
+and deletes the cluster when it is done. It needs `docker`, `k3d`, `kubectl`, `helm`, `curl`
+and `jq`, and leaves your kubeconfig alone.
+
 ## `images/open-terminal`
 
 Open Terminal's image with Go, Rust, Zig, Haskell, TypeScript, Playwright with Chromium, kubectl,

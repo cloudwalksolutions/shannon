@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# usage: e2e/install.sh
+# Installs charts/shannon on a throwaway k3d cluster against a stand-in LLM server.
+# Needs docker, k3d, kubectl, helm, curl and jq. Touches no kubeconfig but its own.
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$here/../charts/lib.sh"
+
+cluster="shannon-install-$$"
+work="$(mktemp -d)"
+export KUBECONFIG="$work/kubeconfig"
+
+remove_cluster() {
+  kill "${forward:-}" 2>/dev/null || true
+  k3d cluster delete "$cluster" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap remove_cluster EXIT
+
+show_pods() {
+  kubectl get pods -o wide >&2 || true
+  kubectl describe pods >&2 || true
+  kubectl logs --all-containers --tail=50 -l app.kubernetes.io/component=open-webui >&2 || true
+}
+
+k3d cluster create "$cluster" --kubeconfig-update-default=false --wait >/dev/null
+k3d kubeconfig get "$cluster" >"$KUBECONFIG"
+
+kubectl apply -f "$here/llm.yaml" >/dev/null
+kubectl rollout status deployment/llm --timeout=180s >/dev/null
+
+helm dependency build --repository-config /dev/null "$CHARTS/shannon" >/dev/null
+helm install shannon "$CHARTS/shannon" \
+  --set open-webui.openaiBaseApiUrl=http://llm:8000/v1 \
+  --wait --timeout 20m >/dev/null || { show_pods; die "the chart did not install"; }
+ok "the chart installs with nothing set but the LLM server's address"
+
+kubectl port-forward service/shannon-open-webui :80 >"$work/forward" 2>&1 &
+forward=$!
+until grep -q 'Forwarding from 127.0.0.1' "$work/forward"; do
+  kill -0 "$forward" 2>/dev/null || die "could not reach Open WebUI: $(cat "$work/forward")"
+  sleep 1
+done
+url="http://127.0.0.1:$(sed -n 's/^Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "$work/forward" | head -1)"
+
+account="$(jq -n --arg password "$(openssl rand -hex 16)" '{name: "Ada", email: "ada@example.io", password: $password}')"
+token="$(curl -sS --fail-with-body "$url/api/v1/auths/signup" -H 'Content-Type: application/json' -d "$account" | jq -r .token)"
+
+models="$(curl -sS --fail-with-body "$url/api/models" -H "Authorization: Bearer $token" | jq -c '[.data[].id]')"
+jq -e 'index("stand-in")' <<<"$models" >/dev/null \
+  && ok "Open WebUI offers the model the LLM server serves" \
+  || die "Open WebUI offers $models, not the LLM server's stand-in"
