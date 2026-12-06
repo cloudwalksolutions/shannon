@@ -37,6 +37,119 @@ tests:
           path: data["web.json"]
           pattern: '"WEB_SEARCH_ENGINE":"searxng"'
 
+  - it: runs a terminal for everyone to run code in
+    template: services.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-ai-open-terminal
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: ^ghcr\.io/cloudwalksolutions/open-terminal:[0-9a-f]{40}@sha256:[0-9a-f]{64}$
+
+  - it: locks that terminal with a key of its own, kept in a Secret
+    template: services.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPEN_TERMINAL_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-terminal
+                key: api-key
+
+  - it: gives each person an account of their own in that terminal, with room to work
+    template: services.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPEN_TERMINAL_MULTI_USER
+            value: "true"
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: scratch-0
+              mountPath: /home
+            - name: scratch-1
+              mountPath: /tmp
+
+  - it: generates the terminal's key rather than shipping one
+    template: terminal.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-ai-terminal
+      - matchRegex:
+          path: data["api-key"]
+          decodeBase64: true
+          pattern: ^[A-Za-z0-9]{32}$
+
+  - it: offers that terminal to everyone in Open WebUI, named for the install
+    template: terminals.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"id": "team-ai"'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"url": "http://team-ai-open-terminal:8000"'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"principal_id": "\*"'
+
+  - it: gives Open WebUI the terminal's key from its Secret, never from values
+    template: terminals.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SHANNON_TERMINAL_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-terminal
+                key: api-key
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: substitute_secrets /tmp/connections.json SHANNON_TERMINAL_KEY
+
+  - it: registers the terminal after each install and upgrade, with the admin key the chart created
+    template: terminals.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-admin
+                key: api-key
+
   - it: runs no Redis, which one Open WebUI replica has no use for
     template: charts/open-webui/templates/websocket-redis.yaml
     asserts:

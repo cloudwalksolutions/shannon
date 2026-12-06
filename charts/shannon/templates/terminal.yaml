@@ -1,0 +1,14 @@
+{{- if .Values.terminal.enabled -}}
+{{- $name := include "shannon.terminalSecret" . -}}
+{{- $existing := (lookup "v1" "Secret" .Release.Namespace $name).data | default dict -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+data:
+  api-key: {{ index $existing "api-key" | default (randAlphaNum 32 | b64enc) }}
+{{- end -}}

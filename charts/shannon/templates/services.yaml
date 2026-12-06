@@ -1,11 +1,13 @@
 {{- $code := include "shannon.code" . -}}
 {{- $declared := .Values.secretKeys | default list -}}
-{{- range .Values.services }}
+{{- $services := include "shannon.services" . | fromJsonArray -}}
+{{- range $services }}
 {{- $name := printf "%s-%s" $code (required "service name is required" .name) }}
 {{- $svc := .name }}
 {{- $port := .port }}
+{{- $secret := .secret | default $code }}
 {{- range $env, $key := .secretEnv }}
-{{- if not (has $key $declared) }}
+{{- if and (eq $secret $code) (not (has $key $declared)) }}
 {{- fail (printf "%s wants secret key %q, which secretKeys does not list" $svc $key) }}
 {{- end }}
 {{- end }}
@@ -66,7 +68,7 @@ spec:
             - name: {{ $env }}
               valueFrom:
                 secretKeyRef:
-                  name: {{ $code }}
+                  name: {{ $secret }}
                   key: {{ $key }}
             {{- end }}
           {{- if or .config .scratch }}
@@ -168,7 +170,7 @@ spec:
             - port: {{ $port | quote }}
               protocol: TCP
   egress:
-    {{- range $.Values.services }}
+    {{- range $services }}
     {{- if has $svc (.callers | default list) }}
     - toEndpoints:
         - matchLabels:
