@@ -1,0 +1,36 @@
+suite: the first admin and its API key
+templates:
+  - admin.yaml
+release:
+  name: team-ai
+  namespace: team
+tests:
+  - it: lets the job that stores the key change that one Secret and nothing else
+    documentSelector:
+      path: kind
+      value: Role
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: [secrets]
+              resourceNames: [team-ai-admin]
+              verbs: [patch]
+
+  - it: generates the admin's password rather than shipping one
+    documentSelector:
+      path: kind
+      value: Secret
+    asserts:
+      - matchRegex:
+          path: data.password
+          decodeBase64: true
+          pattern: ^[A-Za-z0-9]{32}$
+
+  - it: creates nothing for an install that brings its own admin key
+    set:
+      admin.create: false
+    asserts:
+      - hasDocuments:
+          count: 0

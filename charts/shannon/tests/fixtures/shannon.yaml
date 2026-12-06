@@ -7,6 +7,8 @@ githubAppClientId: Iv1.example
 emailHeader: X-Example-Email
 networkPolicies:
   cilium: true
+admin:
+  create: false
 
 secretKeys:
   - openwebui-google-client-secret

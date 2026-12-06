@@ -1,0 +1,115 @@
+{{- if .Values.admin.create -}}
+{{- $name := printf "%s-admin" (include "shannon.code" .) -}}
+{{- $existing := (lookup "v1" "Secret" .Release.Namespace $name).data | default dict -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+data:
+  password: {{ $existing.password | default (randAlphaNum 32 | b64enc) }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ $name }}]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+data:
+  admin.sh: |
+{{ .Files.Get "files/admin.sh" | indent 4 }}
+  open-webui.sh: |
+{{ .Files.Get "files/open-webui.sh" | indent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $name }}
+      containers:
+        - name: admin
+          image: {{ include "shannon.curlJqImage" . }}
+          command: [sh, /etc/admin/admin.sh]
+          env:
+            - name: BASE_URL
+              value: {{ include "shannon.openWebuiUrl" . }}
+            - name: ADMIN_NAME
+              value: {{ .Values.admin.name | quote }}
+            - name: ADMIN_EMAIL
+              value: {{ .Values.admin.email | quote }}
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $name }}
+                  key: password
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $name }}
+                  key: api-key
+                  optional: true
+            - name: SECRET
+              value: {{ $name }}
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: KUBERNETES_URL
+              value: https://kubernetes.default.svc
+            - name: SERVICE_ACCOUNT
+              value: /var/run/secrets/kubernetes.io/serviceaccount
+          volumeMounts:
+            - name: scripts
+              mountPath: /etc/admin
+      volumes:
+        - name: scripts
+          configMap:
+            name: {{ $name }}
+{{- end }}
