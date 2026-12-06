@@ -12,7 +12,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Values.code }}-hooks
+  name: {{ include "shannon.code" . }}-hooks
   labels:
     {{- toYaml .Values.labels | nindent 4 }}
 data:

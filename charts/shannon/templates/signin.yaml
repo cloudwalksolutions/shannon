@@ -1,4 +1,5 @@
-{{- $code := required "code is required" .Values.code -}}
+{{- if .Values.githubAppClientId -}}
+{{- $code := include "shannon.code" . -}}
 {{- $name := printf "%s-github-signin" $code -}}
 {{- $host := required "host is required" .Values.host -}}
 {{- $secret := .Values.secret | default $code -}}
@@ -152,6 +153,7 @@ spec:
                 name: {{ $name }}
                 port:
                   number: 8080
+{{- if .Values.networkPolicies.cilium }}
 
 ---
 apiVersion: cilium.io/v2
@@ -199,3 +201,5 @@ spec:
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+{{- end }}
+{{- end }}

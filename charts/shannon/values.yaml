@@ -6,9 +6,15 @@ githubAppClientId: ""
 accessVerifyService: ""
 emailHeader: ""
 secret: ""
+networkPolicies:
+  cilium: false
 
 open-webui:
   ollama:
     enabled: false
   pipelines:
     enabled: false
+  websocket:
+    manager: ""
+    redis:
+      enabled: false

@@ -1,6 +1,6 @@
 {{- $t := .Values.terminals -}}
 {{- if $t -}}
-{{- $code := required "code is required" .Values.code -}}
+{{- $code := include "shannon.code" . -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
 {{- $conns := list -}}
 {{- range $t.connections }}

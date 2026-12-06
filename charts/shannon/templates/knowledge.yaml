@@ -1,6 +1,6 @@
 {{- $kn := .Values.knowledge -}}
 {{- if $kn -}}
-{{- $code := required "code is required" .Values.code -}}
+{{- $code := include "shannon.code" . -}}
 {{- $name := printf "%s-oikb" $code -}}
 {{- $declared := .Values.secretKeys | default list -}}
 {{- $oikb := required "knowledge.oikb is required" $kn.oikb -}}
