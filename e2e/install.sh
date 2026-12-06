@@ -43,13 +43,17 @@ helm install shannon "$CHARTS/shannon" \
   --wait --timeout 5m >/dev/null || { show_pods; die "the chart did not install"; }
 ok "the chart installs with nothing set but the LLM server's address"
 
-kubectl port-forward service/shannon-open-webui :80 >"$work/forward" 2>&1 &
-forward=$!
-until grep -q 'Forwarding from 127.0.0.1' "$work/forward"; do
-  kill -0 "$forward" 2>/dev/null || die "could not reach Open WebUI: $(cat "$work/forward")"
-  sleep 1
-done
-url="http://127.0.0.1:$(sed -n 's/^Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "$work/forward" | head -1)"
+reach_open_webui() {
+  kill "${forward:-}" 2>/dev/null || true
+  kubectl port-forward service/shannon-open-webui :80 >"$work/forward" 2>&1 &
+  forward=$!
+  until grep -q 'Forwarding from 127.0.0.1' "$work/forward"; do
+    kill -0 "$forward" 2>/dev/null || die "could not reach Open WebUI: $(cat "$work/forward")"
+    sleep 1
+  done
+  url="http://127.0.0.1:$(sed -n 's/^Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "$work/forward" | head -1)"
+}
+reach_open_webui
 
 read_admin() {
   kubectl get secret shannon-admin -o json | jq -r --arg key "$1" '.data[$key] // "" | @base64d'
@@ -108,3 +112,29 @@ jq -e '.ENABLE_IMAGE_GENERATION and any(.IMAGE_CONNECTIONS[]; .url == "http://co
   && jq -e 'any(.TOOL_SERVER_CONNECTIONS[]; .info.id == "comfyui" and .url == "http://comfyui:8188/mcp")' <<<"$tools" >/dev/null 2>&1 \
   && ok "naming a ComfyUI turns on image generation and its tools, both checked against that server" \
   || { show_pods; die "a ComfyUI was set, but Open WebUI has images '$images' and tools '$tools'"; }
+
+kubectl create secret generic llm --from-literal=api-key=stand-in-key >/dev/null
+helm upgrade shannon "$CHARTS/shannon" --reuse-values \
+  --set open-webui.openaiApiKeyExistingSecret=llm \
+  --set open-webui.openaiApiKeyExistingSecretKey=api-key \
+  --set open-webui.ingress.enabled=true \
+  --set open-webui.ingress.class=traefik \
+  --set open-webui.ingress.host=shannon.example.io \
+  --wait --timeout 5m >/dev/null || { show_pods; die "the chart did not upgrade with the guide's API key and hostname"; }
+reach_open_webui
+
+answer="$(curl -sS "$url/api/chat/completions" -H "Authorization: Bearer $api_key" -H 'Content-Type: application/json' \
+  --data '{"model": "shannon", "stream": false, "messages": [{"role": "user", "content": "hello"}]}')"
+[[ "$(jq -r '.choices[0].message.content' <<<"$answer" 2>/dev/null)" == "stand-in heard: hello, from a caller holding the key" ]] \
+  && ok "the LLM server's API key, named in a Secret as the guide says, is the one Shannon calls it with" \
+  || { show_pods; die "Shannon did not call the LLM server with the key from the Secret: $answer"; }
+
+host="$(kubectl get ingress shannon-open-webui -o jsonpath='{.spec.rules[0].host}' 2>&1)"
+[[ "$host" == shannon.example.io ]] && ok "the guide's ingress settings serve Shannon at the hostname given" \
+  || die "no Ingress serves shannon.example.io: $host"
+
+helm uninstall shannon --wait >/dev/null || die "the chart did not uninstall"
+kept="$(kubectl get pvc,secret -o name | grep -E '^(persistentvolumeclaim/shannon-open-webui|secret/shannon-admin|secret/shannon-terminal)$' | sort | tr '\n' ' ')"
+[[ "$kept" == "persistentvolumeclaim/shannon-open-webui secret/shannon-admin secret/shannon-terminal " ]] \
+  && ok "an uninstall keeps everyone's chats, the admin password and the terminal's key, as the guide says" \
+  || die "after an uninstall these remain: '$kept'"

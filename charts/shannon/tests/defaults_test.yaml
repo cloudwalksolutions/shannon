@@ -167,6 +167,29 @@ tests:
           path: metadata.annotations["helm.sh/resource-policy"]
           value: keep
 
+  - it: points Open WebUI at the LLM server and its key after every upgrade, since Open WebUI reads them from its environment only once
+    template: open-webui-config.yaml
+    set:
+      open-webui:
+        openaiBaseApiUrl: http://llm.example/v1
+        openaiApiKeyExistingSecret: llm
+        openaiApiKeyExistingSecretKey: api-key
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LLM_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: llm
+                key: api-key
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '--arg url "http://llm\.example/v1"'
+
   - it: runs no Redis, which one Open WebUI replica has no use for
     template: charts/open-webui/templates/websocket-redis.yaml
     asserts:
