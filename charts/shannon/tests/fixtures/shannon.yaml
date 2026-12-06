@@ -57,6 +57,7 @@ terminals:
 
 openWebui:
   apiKeyKey: shannon-api-key
+  defaultUserRole: user
   webSearch:
     ENABLE_WEB_SEARCH: true
     WEB_SEARCH_ENGINE: searxng

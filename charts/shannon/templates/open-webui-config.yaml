@@ -3,6 +3,7 @@
 {{- $code := include "shannon.code" . -}}
 {{- $model := required "openWebui.model is required" $ow.model -}}
 {{- $model = merge (dict "access_grants" (include "shannon.everyone" . | fromJsonArray)) (deepCopy $model) -}}
+{{- if not $model.base_model_id }}{{ $_ := set $model "base_model_id" "@@first-model@@" }}{{ end }}
 {{- if (.Values.toolServers | default dict).github }}
 {{- $toolIds := ($model.meta | default dict).toolIds | default list -}}
 {{- range $org := include "shannon.githubOrgs" . | fromJsonArray }}
@@ -115,6 +116,9 @@ metadata:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "1"
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+    helm.sh/hook-weight: "1"
 spec:
   backoffLimit: 4
   template:
@@ -127,7 +131,7 @@ spec:
             - name: API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ $code }}
+                  name: {{ include "shannon.apiKeySecret" . }}
                   key: {{ include "shannon.openWebuiKeyKey" . }}
             - name: BASE_URL
               value: {{ include "shannon.openWebuiUrl" . }}
@@ -156,7 +160,13 @@ spec:
               {{- end }}
               jq --slurpfile k /tmp/knowledge.json '.models |= map(.meta.knowledge = (
                   if .meta.knowledge then [.meta.knowledge[] as $n | ($k[0] | map(select(.name == $n)) | first) // error("no knowledge base is named \($n)")]
-                  else $k[0] end))' /tmp/granted-models.json >/tmp/models.json
+                  else $k[0] end))' /tmp/granted-models.json >/tmp/named-models.json
+              first=""
+              if grep -q '@@first-model@@' /tmp/named-models.json; then
+                first=$(openai /models | jq -er '.data[0].id') || { echo "the LLM server serves no model to set {{ $model.name }} up on"; exit 1; }
+              fi
+              jq --arg first "$first" '.models |= map(if .base_model_id == "@@first-model@@" then .base_model_id = $first else . end)' \
+                /tmp/named-models.json >/tmp/models.json
 
               api /retrieval/config | jq --slurpfile want "$c/web.json" '{web: (.web + $want[0])}' \
                 | api /retrieval/config/update -X POST --data @- >/dev/null
@@ -202,7 +212,7 @@ spec:
               done
               {{- end }}
               # MFA fields take a human admin's session, and are left alone only when absent
-              api /auths/admin/config | jq 'del(.ENABLE_MFA, .MFA_ALLOW_OAUTH_BYPASS, .MFA_ALLOW_TRUSTED_HEADER_BYPASS) | .DEFAULT_USER_ROLE = "user"' \
+              api /auths/admin/config | jq 'del(.ENABLE_MFA, .MFA_ALLOW_OAUTH_BYPASS, .MFA_ALLOW_TRUSTED_HEADER_BYPASS) | .DEFAULT_USER_ROLE = "{{ $ow.defaultUserRole }}"' \
                 {{- if $ow.adminConfig }}
                 | jq --slurpfile want "$c/admin.json" '. + $want[0]' \
                 {{- end }}
@@ -261,7 +271,7 @@ spec:
                   || { echo "knowledge base $(printf '%s' "$b" | jq -r .name) is not shared as declared"; exit 1; }
               done
               {{- end }}
-              api /auths/admin/config | jq -e '.DEFAULT_USER_ROLE == "user"' >/dev/null
+              api /auths/admin/config | jq -e '.DEFAULT_USER_ROLE == "{{ $ow.defaultUserRole }}"' >/dev/null
               {{- if $ow.adminConfig }}
               api /auths/admin/config | jq -e --slurpfile want "$c/admin.json" 'contains($want[0])' >/dev/null \
                 || { echo "admin settings did not take"; exit 1; }

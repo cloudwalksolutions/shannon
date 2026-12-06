@@ -10,6 +10,14 @@
 http://{{ include "shannon.code" . }}-open-webui
 {{- end -}}
 
+{{- define "shannon.apiKeySecret" -}}
+{{ include "shannon.code" . }}{{ if .Values.admin.create }}-admin{{ end }}
+{{- end -}}
+
 {{- define "shannon.openWebuiKeyKey" -}}
-{{ required "openWebui.apiKeyKey is required" (.Values.openWebui | default dict).apiKeyKey }}
+{{- if .Values.admin.create -}}
+api-key
+{{- else -}}
+{{ required "openWebui.apiKeyKey is required when admin.create is off" (.Values.openWebui | default dict).apiKeyKey }}
+{{- end -}}
 {{- end -}}

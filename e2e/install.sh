@@ -22,6 +22,7 @@ show_pods() {
   kubectl describe pods >&2 || true
   kubectl logs --all-containers --tail=50 -l app.kubernetes.io/component=open-webui >&2 || true
   kubectl logs --all-containers --tail=50 -l job-name=shannon-admin >&2 || true
+  kubectl logs --all-containers --tail=50 -l job-name=shannon-open-webui-config >&2 || true
 }
 
 k3d cluster create "$cluster" --kubeconfig-update-default=false --wait >/dev/null
@@ -55,3 +56,7 @@ models="$(curl -sS --fail-with-body "$url/api/models" -H "Authorization: Bearer 
 jq -e 'index("stand-in")' <<<"$models" >/dev/null \
   && ok "Open WebUI offers the model the LLM server serves" \
   || die "Open WebUI offers $models, not the LLM server's stand-in"
+
+base="$(curl -sS "$url/api/v1/models/model?id=shannon" -H "Authorization: Bearer $api_key" | jq -r '.base_model_id // empty')"
+[[ "$base" == stand-in ]] && ok "the Shannon model is set up on the first model the server serves" \
+  || { show_pods; die "the Shannon model sits on '${base:-nothing}', not the server's stand-in"; }
