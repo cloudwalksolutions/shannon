@@ -1,0 +1,5 @@
+apiVersion: v2
+name: shannon-terminal
+description: One person's terminal, acting on GitHub as them, fed every fact as a value
+type: application
+version: 0.1.0

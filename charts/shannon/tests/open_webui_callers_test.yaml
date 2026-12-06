@@ -1,0 +1,30 @@
+suite: who may reach Open WebUI, which trusts the identity headers it is sent
+templates:
+  - open-webui-callers.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: admits only ingress-nginx, which sets those headers itself, and the app's own namespace
+    asserts:
+      - equal:
+          path: spec.endpointSelector.matchLabels
+          value:
+            app.kubernetes.io/instance: shannon
+            app.kubernetes.io/component: open-webui
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEndpoints:
+                - matchLabels:
+                    io.kubernetes.pod.namespace: ingress-nginx
+                    app.kubernetes.io/name: ingress-nginx
+                    app.kubernetes.io/component: controller
+                - matchLabels: {}
+
+  - it: renders nothing for an app with no Open WebUI
+    set:
+      resources.openWebui: null
+    asserts:
+      - hasDocuments:
+          count: 0

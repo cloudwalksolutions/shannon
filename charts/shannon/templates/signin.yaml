@@ -1,0 +1,201 @@
+{{- $code := required "code is required" .Values.code -}}
+{{- $name := printf "%s-github-signin" $code -}}
+{{- $host := required "host is required" .Values.host -}}
+{{- $secret := .Values.secret | default $code -}}
+{{- $emailHeader := required "emailHeader is required" .Values.emailHeader -}}
+{{- $verifier :=.Values.accessVerifyService | default (printf "%s-access-verify" $code) -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+    spec:
+      serviceAccountName: {{ $name }}
+      containers:
+        - name: signin
+          image: {{ required "image is required" .Values.image }}
+          args: [signin]
+          env:
+            - name: DEVELOPERS_FILE
+              value: /var/run/developers/developers.json
+            - name: BASE_URL
+              value: https://{{ $host }}
+            - name: SECRET_PREFIX
+              value: {{ $code }}-github-user-
+            - name: EMAIL_HEADER
+              value: {{ $emailHeader }}
+            - name: GITHUB_APP_CLIENT_ID
+              value: {{ required "githubAppClientId is required" .Values.githubAppClientId | quote }}
+            - name: GITHUB_APP_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: github-app-client-secret
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: plugin
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /github/healthz
+              port: http
+          volumeMounts:
+            - name: developers
+              mountPath: /var/run/developers
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: developers
+          secret:
+            secretName: {{ $secret }}
+            items:
+              - key: developers
+                path: developers.json
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: plugin
+      port: 8081
+      targetPort: plugin
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/auth-url: http://{{ $verifier }}.{{ .Release.Namespace }}.svc.cluster.local:8080/verify
+    nginx.ingress.kubernetes.io/auth-response-headers: {{ $emailHeader }}
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          - path: /github
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port:
+                  number: 8080
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ingress-nginx
+            app.kubernetes.io/name: ingress-nginx
+            app.kubernetes.io/component: controller
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-applicationset-controller
+        - matchLabels:
+            app.kubernetes.io/component: developer-terminal
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEntities: [kube-apiserver]
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]

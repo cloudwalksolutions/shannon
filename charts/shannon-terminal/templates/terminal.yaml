@@ -1,0 +1,228 @@
+{{- $code := required "code is required" .Values.code -}}
+{{- $person := required "name is required" .Values.name -}}
+{{- $name := printf "%s-terminal-%s" $code $person -}}
+{{- $host := required "host is required" .Values.host -}}
+{{- $secret := .Values.secret | default $code -}}
+{{- $token := printf "%s-github-user-%s" $code $person -}}
+{{- $signin := .Values.signinService | default (printf "%s-github-signin" $code) -}}
+{{- $docker := .Values.dockerService | default (printf "%s-docker" $code) -}}
+{{- $images := .Values.images -}}
+{{- $resources := .Values.resources -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-token
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ $token }}]
+    verbs: [get, patch]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-token
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}-token
+subjects:
+  - kind: ServiceAccount
+    name: {{ $signin }}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/component: developer-terminal
+        {{ required "egressLabel is required" .Values.egressLabel }}: internet
+      annotations:
+        reloader.stakater.com/auto: "false"
+    spec:
+      automountServiceAccountToken: false
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames: [github.localhost, api.github.localhost]
+      containers:
+        - name: terminal
+          image: {{ required "images.terminal is required" $images.terminal }}
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          env:
+            - name: OPEN_TERMINAL_START_DIR
+              value: ~/work
+            - name: OPEN_TERMINAL_EXECUTE_TIMEOUT
+              value: {{ .Values.executeTimeout | quote }}
+            - name: OPEN_TERMINAL_INFO
+              value: {{ required "info is required" .Values.info | quote }}
+            - name: OPEN_TERMINAL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ .Values.machineKeyKey }}
+            - name: DOCKER_HOST
+              value: tcp://{{ $docker }}:2375
+            - name: GH_HOST
+              value: github.localhost
+            - name: GH_TOKEN
+              value: proxy
+            - name: GIT_CONFIG_COUNT
+              value: "4"
+            - name: GIT_CONFIG_KEY_0
+              value: url.http://github.localhost/.insteadOf
+            - name: GIT_CONFIG_VALUE_0
+              value: https://github.com/
+            - name: GIT_CONFIG_KEY_1
+              value: url.http://github.localhost/.pushInsteadOf
+            - name: GIT_CONFIG_VALUE_1
+              value: "git@github.com:"
+            - name: GIT_CONFIG_KEY_2
+              value: user.name
+            - name: GIT_CONFIG_VALUE_2
+              value: {{ $person | quote }}
+            - name: GIT_CONFIG_KEY_3
+              value: user.email
+            - name: GIT_CONFIG_VALUE_3
+              value: {{ required "email is required" .Values.email | quote }}
+          volumeMounts:
+            - name: home
+              mountPath: /home/user
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: {{ $resources.cpu }}
+              memory: {{ $resources.memory }}
+            limits:
+              cpu: {{ $resources.cpuLimit | quote }}
+              memory: {{ $resources.memoryLimit }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: true
+        - name: github
+          image: {{ required "images.githubProxy is required" $images.githubProxy }}
+          args: [sidecar]
+          env:
+            - name: DEVELOPER
+              value: {{ $person | quote }}
+            - name: SIGNIN_URL
+              value: http://{{ $signin }}:8081
+            - name: BASE_URL
+              value: https://{{ $host }}
+          volumeMounts:
+            - name: github-user
+              mountPath: /var/run/github-user
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: home
+          emptyDir:
+            sizeLimit: {{ .Values.scratchSizeLimit }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ .Values.scratchSizeLimit }}
+        - name: github-user
+          secret:
+            secretName: {{ $token }}
+            optional: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: {{ $code }}
+            app.kubernetes.io/component: open-webui
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: {{ $docker }}
+      toPorts:
+        - ports:
+            - port: "2375"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: {{ $signin }}
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]

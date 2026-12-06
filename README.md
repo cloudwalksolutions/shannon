@@ -8,6 +8,21 @@ This repository is being filled in piece by piece. What is here today:
 |---|---|
 | `images/github-proxy` | Lets each developer use GitHub from Shannon as themselves |
 | `images/open-terminal` | The terminal Shannon runs code in, with the toolchains a developer expects |
+| `charts/shannon` | What Shannon runs beside Open WebUI: its settings, tools, terminals, knowledge and GitHub sign-in |
+| `charts/shannon-terminal` | One developer's own terminal, acting on GitHub as them |
+
+## The charts
+
+Neither chart is published yet, and `charts/shannon` does not install Open WebUI itself: today it
+expects Open WebUI, a Postgres database and a Secret to exist beside it, and takes everything
+about its surroundings as plain values (who the groups are, which header carries a person's
+email, which image has `curl` and `jq`). A single installable chart is the next step.
+
+```sh
+charts/test.sh
+```
+
+needs `helm` and its [unittest plugin](https://github.com/helm-unittest/helm-unittest).
 
 ## `images/open-terminal`
 

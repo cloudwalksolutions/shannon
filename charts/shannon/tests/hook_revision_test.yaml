@@ -1,0 +1,31 @@
+suite: hooks rerun whenever what they converge changes
+templates:
+  - hook-revision.yaml
+  - tool-servers.yaml
+  - terminals.yaml
+  - open-webui-config.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: is an ordinary resource, so a hook-only change still makes the app OutOfSync
+    template: hook-revision.yaml
+    asserts:
+      - notExists:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+      - matchRegex:
+          path: data["tool-servers"]
+          pattern: ^[0-9a-f]{64}$
+      - matchRegex:
+          path: data["open-webui-config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: renders nothing for an app with no hooks
+    template: hook-revision.yaml
+    set:
+      resources.toolServers: null
+      resources.terminals: null
+      resources.openWebui: null
+    asserts:
+      - hasDocuments:
+          count: 0

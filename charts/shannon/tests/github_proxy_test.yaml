@@ -1,0 +1,42 @@
+suite: one GitHub MCP path per org, each signed with that org's token
+templates:
+  - github-proxy.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: routes each org's path to github-mcp with that org's token
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location /acme-inc/mcp \{\s+set \$github_org GITHUB_TOKEN_ACME_INC;\s+proxy_pass http://shannon-github-mcp:8082/mcp;\s+proxy_set_header Authorization "Bearer \$github_token";'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location /hostorg/mcp \{'
+
+  - it: reads each token from the mounted secret per request, so a rotation never restarts it
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+          value: "false"
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tokens
+            secret:
+              secretName: shannon-github
+
+  - it: renders nothing for an app that asks for no GitHub access
+    set:
+      resources.github: null
+    asserts:
+      - hasDocuments:
+          count: 0

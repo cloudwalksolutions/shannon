@@ -1,0 +1,10 @@
+{{- if .Values.resources.openWebui -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.code }}-oauth
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+data:
+  OAUTH_ALLOWED_DOMAINS: {{ include "shannon.groups" . | fromJsonArray | join "," }}
+{{- end }}

@@ -1,0 +1,20 @@
+suite: terminals Open WebUI connects to
+templates:
+  - terminals.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: converges through the app's own Open WebUI, with the key the app names once
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: BASE_URL
+            value: http://shannon-open-webui
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.key
+          value: shannon-api-key

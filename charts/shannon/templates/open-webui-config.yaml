@@ -1,0 +1,279 @@
+{{- $ow := .Values.resources.openWebui -}}
+{{- if $ow -}}
+{{- $code := required "code is required" .Values.code -}}
+{{- $model := required "openWebui.model is required" $ow.model -}}
+{{- $model = merge (dict "access_grants" (include "shannon.everyone" . | fromJsonArray)) (deepCopy $model) -}}
+{{- if (.Values.resources.toolServers | default dict).github }}
+{{- $toolIds := ($model.meta | default dict).toolIds | default list -}}
+{{- range $org := include "shannon.githubOrgs" . | fromJsonArray }}
+{{- $toolIds = append $toolIds (printf "server:mcp:github-%s" $org) -}}
+{{- end }}
+{{- $_ := set $model "meta" (merge (dict "toolIds" ($toolIds | uniq)) ($model.meta | default dict)) -}}
+{{- end }}
+{{- $termMeta := dict -}}
+{{- with $ow.defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
+{{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
+{{- $knowledge := .Values.resources.knowledge -}}
+{{- $prompts := list -}}
+{{- range $ow.prompts }}
+{{- if not (regexMatch "^[a-zA-Z0-9-]+$" .command) }}
+{{- fail (printf "prompt command %q may only hold letters, digits and hyphens" .command) }}
+{{- end }}
+{{- $prompts = append $prompts (merge (dict "access_grants" $model.access_grants) .) -}}
+{{- end }}
+{{- $projectIds := dict -}}
+{{- range ($knowledge.projects | default dict).list }}{{ $_ := set $projectIds .name (lower .key) }}{{ end }}
+{{- $order := list $model.id -}}
+{{- range keys $projectIds | sortAlpha }}{{ $order = append $order (get $projectIds .) }}{{ end }}
+{{- $order = concat $order ($ow.baseModels | default list) -}}
+{{- $models := list $model -}}
+{{- range $ow.baseModels }}
+{{- $models = append $models (dict
+      "id" .
+      "name" .
+      "base_model_id" nil
+      "meta" (merge (dict "defaultFeatureIds" (list "web_search") "knowledge" list) $termMeta)
+      "params" dict
+      "access_grants" $model.access_grants) -}}
+{{- end }}
+{{- range ($knowledge.projects | default dict).list }}
+{{- $toolIds := $ow.projectToolIds | default list -}}
+{{- range .repos }}
+{{- $toolIds = append $toolIds (printf "server:mcp:github-%s" (splitList "/" . | first)) -}}
+{{- end }}
+{{- $models = append $models (dict
+      "id" (lower .key)
+      "name" .name
+      "meta" (merge (dict
+        "knowledge" (concat (list .name) ($ow.projectKnowledge | default list) (.knowledge | default list))
+        "toolIds" ($toolIds | uniq)) $termMeta (deepCopy ($ow.projectMeta | default dict)))
+      "params" (dict "system" (tpl (required "openWebui.projectSystemPrompt is required" $ow.projectSystemPrompt) (merge (dict "Template" $.Template) .)))
+      "base_model_id" $model.base_model_id
+      "access_grants" (include "shannon.groupGrants" (dict "root" $ "domains" (list (include "shannon.jiraDomain" (dict "root" $ "key" .key)))) | fromJsonArray)) -}}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $code }}-open-webui-config
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  web.json: {{ toJson (required "openWebui.webSearch is required" $ow.webSearch) | quote }}
+  models.json: {{ toJson (dict "models" $models) | quote }}
+  prompts.json: {{ toJson $prompts | quote }}
+  defaults.json: {{ toJson (merge (dict "DEFAULT_MODEL_METADATA" nil "DEFAULT_MODEL_PARAMS" nil "MODEL_ORDER_LIST" $order) (required "openWebui.defaults is required" $ow.defaults)) | quote }}
+  groups.json: {{ include "shannon.groups" . | quote }}
+  groups.sh: |
+{{ .Files.Get "files/groups.sh" | indent 4 }}
+  open-webui.sh: |
+{{ .Files.Get "files/open-webui.sh" | indent 4 }}
+  {{- with $ow.tasks }}
+  tasks.json: {{ toJson . | quote }}
+  {{- end }}
+  {{- with $ow.chatConfig }}
+  chat.json: {{ toJson . | quote }}
+  {{- end }}
+  {{- with $ow.adminConfig }}
+  admin.json: {{ toJson . | quote }}
+  {{- end }}
+  {{- with $ow.codeExecution }}
+  code-execution.json: {{ toJson . | quote }}
+  {{- end }}
+  {{- with $ow.images }}
+  {{- range .connection.config.nodes }}
+  {{- if not (kindIs "string" .type) }}
+  {{- fail (printf "image node %s has type %v; quote it, as in type: \"n\"" .key .type) }}
+  {{- end }}
+  {{- end }}
+  {{- $config := merge (dict
+        "enable" .enabled
+        "capabilities" (dict "image_generation" true "image_edit" false)
+        "workflow" (toJson .connection.config.workflow)
+        "access_grants" $model.access_grants) (omit .connection.config "workflow") }}
+  images.json: {{ toJson (dict
+        "ENABLE_IMAGE_GENERATION" .enabled
+        "ENABLE_IMAGE_EDIT" false
+        "IMAGE_GENERATION_DEFAULT_MODEL" (ternary .defaultModel "" .enabled)
+        "IMAGE_CONNECTIONS" (list (merge (dict "config" $config) (omit .connection "config")))) | quote }}
+  {{- end }}
+  {{- if $knowledge }}
+{{ include "shannon.knowledge-data" . | indent 2 }}
+  {{- end }}
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $code }}-open-webui-config
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: converge
+          image: {{ include "shannon.curlJqImage" . }}
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ include "shannon.openWebuiKeyKey" . }}
+            - name: BASE_URL
+              value: {{ include "shannon.openWebuiUrl" . }}
+            {{- with $ow.images }}
+            - name: IMAGE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ required "openWebui.images.keyKey is required" .keyKey }}
+            {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              c=/etc/open-webui
+              . "$c/open-webui.sh"
+              wait_for_open_webui
+              grants='map({principal_type, principal_id, permission}) | sort'
+              sh "$c/groups.sh" ensure "$c/models.json" /tmp/granted-models.json
+              {{- if $knowledge }}
+              sh "$c/ensure-knowledge.sh" lookup /tmp/knowledge.json
+              sh "$c/groups.sh" resolve "$c/bases.json" /tmp/bases.json
+              {{- else }}
+              echo '[]' >/tmp/knowledge.json
+              {{- end }}
+              jq --slurpfile k /tmp/knowledge.json '.models |= map(.meta.knowledge = (
+                  if .meta.knowledge then [.meta.knowledge[] as $n | ($k[0] | map(select(.name == $n)) | first) // error("no knowledge base is named \($n)")]
+                  else $k[0] end))' /tmp/granted-models.json >/tmp/models.json
+
+              api /retrieval/config | jq --slurpfile want "$c/web.json" '{web: (.web + $want[0])}' \
+                | api /retrieval/config/update -X POST --data @- >/dev/null
+              {{- with $ow.connectionProvider }}
+              openai /config | jq --arg p {{ . | quote }} \
+                  '.OPENAI_API_CONFIGS = reduce range(.OPENAI_API_BASE_URLS | length) as $i (.OPENAI_API_CONFIGS; .["\($i)"] += {provider: $p})' \
+                | openai /config/update -X POST --data @- >/dev/null
+              {{- end }}
+              {{- if $ow.tasks }}
+              api /tasks/config | jq --slurpfile want "$c/tasks.json" '. + $want[0]' \
+                | api /tasks/config/update -X POST --data @- >/dev/null
+              {{- end }}
+              {{- if $ow.chatConfig }}
+              api /chats/config | jq --slurpfile want "$c/chat.json" '. + $want[0]' \
+                | api /chats/config -X POST --data @- >/dev/null
+              {{- end }}
+              {{- if $ow.codeExecution }}
+              api /configs/code_execution | jq --slurpfile want "$c/code-execution.json" '. + $want[0]' \
+                | api /configs/code_execution -X POST --data @- >/dev/null
+              {{- end }}
+              {{- if $ow.images }}
+              jq --arg key "$IMAGE_API_KEY" '.IMAGE_CONNECTIONS[0].key = $key' "$c/images.json" >/tmp/images.json
+              api /images/config | jq --slurpfile want /tmp/images.json \
+                  '$want[0] as $w | . + ($w | del(.IMAGE_CONNECTIONS))
+                   | .IMAGE_CONNECTIONS = ([.IMAGE_CONNECTIONS[] | select(.id != $w.IMAGE_CONNECTIONS[0].id)] + $w.IMAGE_CONNECTIONS)' \
+                | api /images/config/update -X POST --data @- >/dev/null
+              if jq -e .ENABLE_IMAGE_GENERATION /tmp/images.json >/dev/null; then
+                model=$(jq -r '.IMAGE_GENERATION_DEFAULT_MODEL | sub("^[^:]*:"; "")' /tmp/images.json)
+                jq '.IMAGE_CONNECTIONS[0]' /tmp/images.json | api /images/connections/verify -X POST --data @- \
+                  | jq -e --arg m "$model" 'any(.[]; .id == $m)' >/dev/null \
+                  || { echo "the image connection does not serve $model"; exit 1; }
+              fi
+              {{- end }}
+              api /models/import -X POST --data @/tmp/models.json >/dev/null
+              jq -c '.models[] | {id, name, access_grants}' /tmp/models.json | while read -r m; do
+                printf '%s' "$m" | api /models/model/access/update -X POST --data @- >/dev/null
+              done
+              {{- if $knowledge }}
+              jq -c --slurpfile k /tmp/knowledge.json \
+                  '.bases[] as $b | {id: ($k[0][] | select(.name == $b.name) | .id), access_grants: $b.accessGrants}' \
+                  /tmp/bases.json | while read -r b; do
+                printf '%s' "$b" | api "/knowledge/$(printf '%s' "$b" | jq -r .id)/access/update" -X POST --data @- >/dev/null
+              done
+              {{- end }}
+              # MFA fields take a human admin's session, and are left alone only when absent
+              api /auths/admin/config | jq 'del(.ENABLE_MFA, .MFA_ALLOW_OAUTH_BYPASS, .MFA_ALLOW_TRUSTED_HEADER_BYPASS) | .DEFAULT_USER_ROLE = "user"' \
+                {{- if $ow.adminConfig }}
+                | jq --slurpfile want "$c/admin.json" '. + $want[0]' \
+                {{- end }}
+                | api /auths/admin/config -X POST --data @- >/dev/null
+              api /configs/models -X POST --data @"$c/defaults.json" >/dev/null
+              api /prompts/ >/tmp/prompts.json
+              jq -c '.[]' "$c/prompts.json" | while read -r prompt; do
+                id=$(jq -r --argjson p "$prompt" '.[] | select(.command == $p.command) | .id' /tmp/prompts.json)
+                if [ -n "$id" ]; then
+                  printf '%s' "$prompt" | api "/prompts/id/$id/update" -X POST --data @- >/dev/null
+                else
+                  printf '%s' "$prompt" | api /prompts/create -X POST --data @- >/dev/null
+                fi
+              done
+
+              api /retrieval/config | jq -e --slurpfile want "$c/web.json" '.web | contains($want[0])' >/dev/null
+              {{- with $ow.connectionProvider }}
+              openai /config | jq -e --arg p {{ . | quote }} '[.OPENAI_API_CONFIGS[]?.provider] | length > 0 and all(. == $p)' >/dev/null
+              {{- end }}
+              {{- if $ow.tasks }}
+              api /tasks/config | jq -e --slurpfile want "$c/tasks.json" 'contains($want[0])' >/dev/null
+              {{- end }}
+              {{- if $ow.chatConfig }}
+              api /chats/config | jq -e --slurpfile want "$c/chat.json" 'contains($want[0])' >/dev/null \
+                || { echo "chat settings did not take"; exit 1; }
+              {{- end }}
+              {{- if $ow.codeExecution }}
+              api /configs/code_execution | jq -e --slurpfile want "$c/code-execution.json" 'contains($want[0])' >/dev/null
+              {{- end }}
+              {{- if $ow.images }}
+              api /images/config | jq -e --slurpfile want /tmp/images.json \
+                  '$want[0] as $w | (del(.IMAGE_CONNECTIONS) | contains($w | del(.IMAGE_CONNECTIONS)))
+                   and any(.IMAGE_CONNECTIONS[]; contains($w.IMAGE_CONNECTIONS[0]))' >/dev/null \
+                || { echo "image settings did not take"; exit 1; }
+              {{- end }}
+              for model_id in $(jq -r '.models[].id' /tmp/models.json); do
+                {{- with $ow.defaultTerminal }}
+                api "/models/model?id=$model_id" | jq -e --arg t {{ . | quote }} '.meta.terminalId == $t' >/dev/null \
+                  || { echo "model $model_id does not open with terminal {{ . }}"; exit 1; }
+                {{- end }}
+                want=$(jq -c --arg id "$model_id" '.models[] | select(.id == $id) | .meta.knowledge | map(.id)' /tmp/models.json)
+                api "/models/model?id=$model_id" | jq -e --argjson want "$want" '.meta.knowledge | map(.id) | contains($want)' >/dev/null
+                want=$(jq -c --arg id "$model_id" '.models[] | select(.id == $id) | {capabilities: (.meta.capabilities // {}), params: (.params // {})}' /tmp/models.json)
+                api "/models/model?id=$model_id" | jq -e --argjson want "$want" \
+                    '((.meta.capabilities // {}) | contains($want.capabilities)) and ((.params // {}) | contains($want.params))' >/dev/null \
+                  || { echo "model $model_id does not carry its declared capabilities and parameters"; exit 1; }
+                want=$(jq -c --arg id "$model_id" ".models[] | select(.id == \$id) | .access_grants | $grants" /tmp/models.json)
+                api "/models/model?id=$model_id" | jq -e --argjson want "$want" "(.access_grants | $grants) == \$want" >/dev/null \
+                  || { echo "model $model_id is not shared as declared"; exit 1; }
+              done
+              {{- if $knowledge }}
+              jq -c --slurpfile k /tmp/knowledge.json \
+                  ".bases[] as \$b | {id: (\$k[0][] | select(.name == \$b.name) | .id), name: \$b.name, want: (\$b.accessGrants | $grants)}" \
+                  /tmp/bases.json | while read -r b; do
+                api "/knowledge/$(printf '%s' "$b" | jq -r .id)" | jq -e --argjson b "$b" "(.access_grants | $grants) == \$b.want" >/dev/null \
+                  || { echo "knowledge base $(printf '%s' "$b" | jq -r .name) is not shared as declared"; exit 1; }
+              done
+              {{- end }}
+              api /auths/admin/config | jq -e '.DEFAULT_USER_ROLE == "user"' >/dev/null
+              {{- if $ow.adminConfig }}
+              api /auths/admin/config | jq -e --slurpfile want "$c/admin.json" 'contains($want[0])' >/dev/null \
+                || { echo "admin settings did not take"; exit 1; }
+              {{- end }}
+              api /configs/models | jq -e --slurpfile want "$c/defaults.json" '. as $have | $want[0] | with_entries(select(.value != null)) | to_entries | all(.value == $have[.key])' >/dev/null
+              api /prompts/ | jq -e --slurpfile want "$c/prompts.json" '. as $have | $want[0] | all(. as $w | $have | any(.command == $w.command and .content == $w.content))' >/dev/null
+              echo converged
+          volumeMounts:
+            - name: config
+              mountPath: /etc/open-webui
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $code }}-open-webui-config
+{{- end }}

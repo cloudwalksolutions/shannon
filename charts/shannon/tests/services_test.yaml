@@ -1,0 +1,305 @@
+suite: a container an upstream chart does not ship
+templates:
+  - services.yaml
+values:
+  - fixtures/shannon.yaml
+tests:
+  - it: runs the image the app names, reachable by name in its own namespace
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: metadata.name
+          value: shannon-github-mcp
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/github/github-mcp-server:v1.14.0
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: shannon-github-mcp
+
+  - it: takes its credential from the secret, never from values
+    set:
+      resources.services:
+        - name: open-terminal
+          image: ghcr.io/example/open-terminal:1
+          port: 8000
+          secretEnv:
+            OPEN_TERMINAL_API_KEY: shannon-api-key
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.key
+          value: shannon-api-key
+
+  - it: names the user it runs as, because an image that defaults to root is refused
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 65532
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsNonRoot
+          value: true
+
+  - it: lets a service that switches accounts keep the privilege that needs, and no other service
+    set:
+      resources.services:
+        - name: open-terminal
+          image: ghcr.io/open-webui/open-terminal:0.16.0
+          port: 8000
+          switchesUsers: true
+        - name: oikb
+          image: ghcr.io/open-webui/oikb:0.5.0
+          port: 8080
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: true
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 1000
+        documentIndex: 0
+      - notExists:
+          path: spec.template.spec.containers[0].securityContext.capabilities
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+        documentIndex: 2
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value: [ALL]
+        documentIndex: 2
+
+  - it: isolates a service that runs other people's code, so only Open WebUI reaches it and it reaches only DNS and the internet
+    set:
+      egressLabel: platform.example/egress
+      resources.services:
+        - name: open-terminal
+          image: ghcr.io/open-webui/open-terminal:0.16.0
+          port: 8000
+          egress: internet
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["platform.example/egress"]
+          value: internet
+        documentIndex: 0
+      - isKind:
+          of: CiliumNetworkPolicy
+        documentIndex: 2
+      - equal:
+          path: spec.endpointSelector.matchLabels["app.kubernetes.io/name"]
+          value: shannon-open-terminal
+        documentIndex: 2
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEndpoints:
+                - matchLabels:
+                    app.kubernetes.io/instance: shannon
+                    app.kubernetes.io/component: open-webui
+              toPorts:
+                - ports:
+                    - port: "8000"
+                      protocol: TCP
+        documentIndex: 2
+      - equal:
+          path: spec.egress
+          value:
+            - toEndpoints:
+                - matchLabels:
+                    io.kubernetes.pod.namespace: kube-system
+                    k8s-app: kube-dns
+              toPorts:
+                - ports:
+                    - port: "53"
+                      protocol: UDP
+                    - port: "53"
+                      protocol: TCP
+            - toCIDRSet:
+                - cidr: 0.0.0.0/0
+                  except:
+                    - 10.0.0.0/8
+                    - 172.16.0.0/12
+                    - 192.168.0.0/16
+        documentIndex: 2
+
+  - it: runs a sandboxed service in gVisor as its image's user, with the capabilities it names
+    set:
+      resources.services:
+        - name: docker
+          image: docker:29.9.3-dind
+          port: 2375
+          sandbox:
+            capabilities: [NET_ADMIN, SYS_ADMIN]
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: gvisor
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            capabilities:
+              add: [NET_ADMIN, SYS_ADMIN]
+
+  - it: lets only the services it names call a service, and lets them reach it
+    set:
+      egressLabel: platform.example/egress
+      resources.services:
+        - name: open-terminal
+          image: ghcr.io/open-webui/open-terminal:0.16.0
+          port: 8000
+          egress: internet
+        - name: docker
+          image: docker:29.9.3-dind
+          port: 2375
+          egress: internet
+          callers: [open-terminal]
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            toEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/name: shannon-docker
+            toPorts:
+              - ports:
+                  - port: "2375"
+                    protocol: TCP
+        documentIndex: 2
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEndpoints:
+                - matchLabels:
+                    app.kubernetes.io/name: shannon-open-terminal
+              toPorts:
+                - ports:
+                    - port: "2375"
+                      protocol: TCP
+        documentIndex: 5
+
+  - it: lets every pod of a component it names call a service, such as each developer's terminal
+    set:
+      egressLabel: platform.example/egress
+      resources.services:
+        - name: docker
+          image: docker:29.9.3-dind
+          port: 2375
+          egress: internet
+          callers: [open-terminal]
+          callerComponents: [developer-terminal]
+    documentSelector:
+      path: kind
+      value: CiliumNetworkPolicy
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEndpoints:
+                - matchLabels:
+                    app.kubernetes.io/name: shannon-open-terminal
+                - matchLabels:
+                    app.kubernetes.io/component: developer-terminal
+              toPorts:
+                - ports:
+                    - port: "2375"
+                      protocol: TCP
+
+  - it: publishes a Service the selector actually matches
+    documentSelector:
+      path: kind
+      value: Service
+    asserts:
+      - equal:
+          path: spec.selector["app.kubernetes.io/name"]
+          value: shannon-github-mcp
+      - equal:
+          path: spec.ports[0].port
+          value: 8082
+
+  - it: mounts a config file for an image that reads one
+    set:
+      resources.services:
+        - name: oikb
+          image: ghcr.io/open-webui/oikb:0.5.0
+          port: 8080
+          config:
+            path: /data/.oikb.yaml
+            content: |
+              sources: []
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /data/.oikb.yaml
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+          value: .oikb.yaml
+      - equal:
+          path: spec.template.spec.volumes[0].configMap.name
+          value: shannon-oikb
+
+  - it: gives a non-root container somewhere to write
+    set:
+      resources.services:
+        - name: oikb
+          image: ghcr.io/open-webui/oikb:0.4.0
+          port: 8080
+          scratch: [/home/oikb]
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /home/oikb
+      - equal:
+          path: spec.template.spec.volumes[0].emptyDir
+          value: {}
+
+  - it: is not Ready until the path it names answers
+    set:
+      resources.services:
+        - name: oikb
+          image: ghcr.io/open-webui/oikb:0.5.0
+          port: 8080
+          healthPath: /health
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health
+
+  - it: refuses a secret key the ExternalSecret never asks for
+    set:
+      resources.services:
+        - name: oikb
+          image: ghcr.io/open-webui/oikb:0.4.0
+          port: 8080
+          secretEnv:
+            SOME_TOKEN: never-declared
+    asserts:
+      - failedTemplate:
+          errorMessage: 'oikb wants secret key "never-declared", which resources.secrets.keys does not list'
+
+  - it: renders nothing for an app that declares no services
+    set:
+      resources.services: null
+    asserts:
+      - hasDocuments:
+          count: 0

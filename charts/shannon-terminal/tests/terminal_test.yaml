@@ -1,0 +1,274 @@
+suite: one person's terminal
+templates:
+  - terminal.yaml
+  - machine.yaml
+values:
+  - fixtures/ada.yaml
+tests:
+  - it: keeps the person's GitHub token in the sidecar, where the shell cannot read it
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: github
+      - equal:
+          path: spec.template.spec.containers[1].args
+          value: [sidecar]
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: github-user
+            mountPath: /var/run/github-user
+            readOnly: true
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: github-user
+            mountPath: /var/run/github-user
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: github-user
+            secret:
+              secretName: shannon-github-user-ada
+              optional: true
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 3
+
+  - it: keeps running when the person's token refreshes, so their work and home survive it
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+          value: "false"
+
+  - it: points git and gh at the loopback proxy, which speaks as the person
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.hostAliases
+          value:
+            - ip: 127.0.0.1
+              hostnames: [github.localhost, api.github.localhost]
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GH_HOST, value: github.localhost}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GH_TOKEN, value: proxy}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_KEY_0, value: url.http://github.localhost/.insteadOf}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_VALUE_0, value: https://github.com/}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_KEY_1, value: url.http://github.localhost/.pushInsteadOf}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_VALUE_1, value: "git@github.com:"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_VALUE_2, value: ada}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GIT_CONFIG_VALUE_3, value: ada@example.io}
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content: {name: DEVELOPER, value: ada}
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content: {name: SIGNIN_URL, value: http://shannon-github-signin:8081}
+
+  - it: binds the proxy to port 80 as root with that one right, and nothing else
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].securityContext
+          value:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+            seccompProfile:
+              type: RuntimeDefault
+
+  - it: is reached by Open WebUI alone, and reaches Docker, the sign-in service, DNS and the internet, and nothing else in the cluster
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: CiliumNetworkPolicy
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEndpoints:
+                - matchLabels:
+                    app.kubernetes.io/instance: shannon
+                    app.kubernetes.io/component: open-webui
+              toPorts:
+                - ports:
+                    - port: "8000"
+                      protocol: TCP
+      - contains:
+          path: spec.egress
+          content:
+            toEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/name: shannon-docker
+            toPorts:
+              - ports:
+                  - port: "2375"
+                    protocol: TCP
+      - contains:
+          path: spec.egress
+          content:
+            toEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/name: shannon-github-signin
+            toPorts:
+              - ports:
+                  - port: "8081"
+                    protocol: TCP
+      - contains:
+          path: spec.egress
+          content:
+            toCIDRSet:
+              - cidr: 0.0.0.0/0
+                except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      - lengthEqual:
+          path: spec.egress
+          count: 4
+
+  - it: opts out of the namespace's own egress rule, which would let it reach everything beside it
+    template: terminal.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["example.net/egress"]
+          value: internet
+
+  - it: lets the sign-in service write this person's token and no other Secret
+    template: terminal.yaml
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: [secrets]
+              resourceNames: [shannon-github-user-ada]
+              verbs: [get, patch]
+        documentSelector:
+          path: kind
+          value: Role
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: shannon-github-signin
+        documentSelector:
+          path: kind
+          value: RoleBinding
+
+  - it: registers the terminal with Open WebUI for this person alone after each sync, and removes it when they go
+    template: machine.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostSync
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-register
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: EMAIL, value: ada@example.io}
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-register
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: URL, value: http://shannon-terminal-ada:8000}
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-register
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: BASE_URL, value: http://shannon-open-webui}
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-register
+      - equal:
+          path: spec.template.spec.containers[0].args[-1]
+          value: register
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-register
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostDelete
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-remove
+      - equal:
+          path: spec.template.spec.containers[0].args[-1]
+          value: remove
+        documentSelector:
+          path: metadata.name
+          value: shannon-terminal-ada-remove
+
+  - it: takes every name from values, so the chart moves with Shannon unchanged
+    template: terminal.yaml
+    set:
+      code: hub
+      secret: hub-secrets
+    asserts:
+      - equal:
+          path: metadata.name
+          value: hub-terminal-ada
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: developer-terminal
+        documentSelector:
+          path: kind
+          value: Deployment
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: github-user
+            secret:
+              secretName: hub-github-user-ada
+              optional: true
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: subjects[0].name
+          value: hub-github-signin
+        documentSelector:
+          path: kind
+          value: RoleBinding

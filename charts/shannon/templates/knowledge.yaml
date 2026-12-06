@@ -1,0 +1,149 @@
+{{- $kn := .Values.resources.knowledge -}}
+{{- if $kn -}}
+{{- $code := required "code is required" .Values.code -}}
+{{- $name := printf "%s-oikb" $code -}}
+{{- $declared := .Values.resources.secrets.keys | default list -}}
+{{- $oikb := required "knowledge.oikb is required" $kn.oikb -}}
+{{- range $env, $key := $oikb.secretEnv }}
+{{- if not (has $key $declared) }}
+{{- fail (printf "oikb wants secret key %q, which resources.secrets.keys does not list" $key) }}
+{{- end }}
+{{- end }}
+{{- range $kn.bases }}
+{{- $base := . }}
+{{- range .sources }}
+{{- if not .source }}
+{{- fail (printf "knowledge base %s has a source with no source" $base.name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $data := include "shannon.knowledge-data" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $code }}-knowledge
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+data:
+{{ $data | indent 2 }}
+  open-webui.sh: |
+{{ .Files.Get "files/open-webui.sh" | indent 4 }}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+      annotations:
+        checksum/knowledge: {{ $data | sha256sum }}
+        {{- with $.Values.metricsAnnotations }}
+        {{ .port }}: "8080"
+        {{ .path }}: metrics/
+        {{- end }}
+    spec:
+      initContainers:
+        - name: ensure-knowledge
+          image: {{ include "shannon.curlJqImage" . }}
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ include "shannon.openWebuiKeyKey" . }}
+            - name: BASE_URL
+              value: {{ include "shannon.openWebuiUrl" . }}
+          command:
+            - sh
+            - -c
+            - sh /etc/knowledge/ensure-knowledge.sh create /etc/oikb/config.yaml
+          volumeMounts:
+            - name: knowledge
+              mountPath: /etc/knowledge
+            - name: oikb-config
+              mountPath: /etc/oikb
+      containers:
+        - name: oikb
+          image: {{ required "knowledge.oikb.image is required" $oikb.image }}
+          args: [daemon, --port, "8080", --config, /etc/oikb/config.yaml]
+          {{- if .Values.resources.github }}
+          envFrom:
+            - secretRef:
+                name: {{ $code }}-github
+          {{- end }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+          env:
+            - name: OPEN_WEBUI_URL
+              value: {{ include "shannon.openWebuiUrl" . }}
+            - name: HOME
+              value: /home/oikb
+            {{- with $oikb.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- range $env, $key := $oikb.secretEnv }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ $key }}
+            {{- end }}
+          volumeMounts:
+            - name: oikb-config
+              mountPath: /etc/oikb
+            - name: home
+              mountPath: /home/oikb
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: knowledge
+          configMap:
+            name: {{ $code }}-knowledge
+        - name: oikb-config
+          emptyDir: {}
+        - name: home
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - port: 8080
+      targetPort: 8080
+{{- end }}

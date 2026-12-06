@@ -1,0 +1,54 @@
+{{- $code := required "code is required" .Values.code -}}
+{{- $person := required "name is required" .Values.name -}}
+{{- $name := printf "%s-terminal-%s" $code $person -}}
+{{- $secret := .Values.secret | default $code -}}
+{{- $openWebui := .Values.openWebuiUrl | default (printf "http://%s-open-webui" $code) -}}
+{{- range $mode, $hook := dict "register" "PostSync" "remove" "PostDelete" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-{{ $mode }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: {{ $hook }}
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: converge
+          image: {{ required "images.curlJq is required" $.Values.images.curlJq }}
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ required "apiKeyKey is required" $.Values.apiKeyKey }}
+            - name: MACHINE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ $.Values.machineKeyKey }}
+            - name: BASE_URL
+              value: {{ $openWebui }}
+            - name: NAME
+              value: {{ $person | quote }}
+            - name: EMAIL
+              value: {{ required "email is required" $.Values.email | quote }}
+            - name: URL
+              value: http://{{ $name }}:8000
+          command: [sh, -c]
+          args:
+            - |
+{{ $.Files.Get "files/machine.sh" | indent 14 }}
+            - machine.sh
+            - {{ $mode }}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+
+---
+{{- end }}

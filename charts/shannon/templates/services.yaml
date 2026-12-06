@@ -1,0 +1,201 @@
+{{- $code := .Values.code -}}
+{{- $declared := .Values.resources.secrets.keys | default list -}}
+{{- range .Values.resources.services }}
+{{- $name := printf "%s-%s" $code (required "service name is required" .name) }}
+{{- $svc := .name }}
+{{- $port := .port }}
+{{- range $env, $key := .secretEnv }}
+{{- if not (has $key $declared) }}
+{{- fail (printf "%s wants secret key %q, which resources.secrets.keys does not list" $svc $key) }}
+{{- end }}
+{{- end }}
+{{- with .config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+data:
+  {{ base .path }}: |
+{{ .content | indent 4 }}
+
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        {{- with .egress }}
+        {{ required "egressLabel is required by a service that declares egress" $.Values.egressLabel }}: {{ . }}
+        {{- end }}
+    spec:
+      {{- if .sandbox }}
+      runtimeClassName: gvisor
+      {{- end }}
+      containers:
+        - name: {{ .name }}
+          image: {{ required "service image is required" .image }}
+          {{- with .args }}
+          args: {{ toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - containerPort: {{ required "service port is required" .port }}
+          {{- with .healthPath }}
+          readinessProbe:
+            httpGet:
+              path: {{ . }}
+              port: {{ $port }}
+          {{- end }}
+          env:
+            {{- with .env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- range $env, $key := .secretEnv }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ $key }}
+            {{- end }}
+          {{- if or .config .scratch }}
+          volumeMounts:
+            {{- range $i, $dir := .scratch }}
+            - name: scratch-{{ $i }}
+              mountPath: {{ $dir }}
+            {{- end }}
+            {{- with .config }}
+            - name: config
+              mountPath: {{ .path }}
+              subPath: {{ base .path }}
+            {{- end }}
+          {{- end }}
+          resources:
+            requests:
+              cpu: {{ .cpu | default "50m" }}
+              memory: {{ .memory | default "64Mi" }}
+            limits:
+              memory: {{ .memoryLimit | default "256Mi" }}
+              {{- with .cpuLimit }}
+              cpu: {{ . | quote }}
+              {{- end }}
+          securityContext:
+            {{- if .sandbox }}
+            capabilities:
+              add: {{ toJson .sandbox.capabilities }}
+            {{- else }}
+            runAsNonRoot: true
+            {{- if .switchesUsers }}
+            allowPrivilegeEscalation: true
+            runAsUser: {{ .runAsUser | default 1000 }}
+            {{- else }}
+            allowPrivilegeEscalation: false
+            runAsUser: {{ .runAsUser | default 65532 }}
+            capabilities:
+              drop: [ALL]
+            {{- end }}
+            {{- end }}
+      {{- if or .config .scratch }}
+      volumes:
+        {{- $sizeLimit := .scratchSizeLimit }}
+        {{- range $i, $dir := .scratch }}
+        - name: scratch-{{ $i }}
+          emptyDir: {{ ternary (dict "sizeLimit" $sizeLimit) dict (not (empty $sizeLimit)) | toJson }}
+        {{- end }}
+        {{- with .config }}
+        - name: config
+          configMap:
+            name: {{ $name }}
+        {{- end }}
+      {{- end }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - port: {{ .port }}
+      targetPort: {{ .port }}
+
+---
+{{- if .egress }}
+{{- if ne .egress "internet" }}
+{{- fail (printf "%s: egress must be internet, the only isolation a service can declare" $svc) }}
+{{- end }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  ingress:
+    - fromEndpoints:
+        {{- range .callers | default list }}
+        - matchLabels:
+            app.kubernetes.io/name: {{ $code }}-{{ . }}
+        {{- else }}
+        - matchLabels:
+            app.kubernetes.io/instance: {{ $code }}
+            app.kubernetes.io/component: open-webui
+        {{- end }}
+        {{- range .callerComponents | default list }}
+        - matchLabels:
+            app.kubernetes.io/component: {{ . }}
+        {{- end }}
+      toPorts:
+        - ports:
+            - port: {{ $port | quote }}
+              protocol: TCP
+  egress:
+    {{- range $.Values.resources.services }}
+    {{- if has $svc (.callers | default list) }}
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: {{ $code }}-{{ .name }}
+      toPorts:
+        - ports:
+            - port: {{ .port | quote }}
+              protocol: TCP
+    {{- end }}
+    {{- end }}
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+
+---
+{{- end }}
+{{- end }}
