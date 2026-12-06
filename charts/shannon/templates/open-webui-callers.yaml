@@ -1,4 +1,4 @@
-{{- if .Values.resources.openWebui -}}
+{{- if .Values.openWebui -}}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

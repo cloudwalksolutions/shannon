@@ -7,7 +7,7 @@ values:
 tests:
   - it: shares each base with exactly who may read it
     set:
-      resources.knowledge.bases:
+      knowledge.bases:
         - name: Confluence
           everyone: true
           sources: [{name: confluence-cs, source: "confluence:CS"}]
@@ -29,7 +29,7 @@ tests:
 
   - it: refuses a source that names nothing to sync
     set:
-      resources.knowledge.bases:
+      knowledge.bases:
         - name: Jira
           sources:
             - name: jira-acme
@@ -39,7 +39,7 @@ tests:
 
   - it: reads each repo with the App token for the org that owns it
     set:
-      resources.knowledge.bases:
+      knowledge.bases:
         - name: Acme
           sources:
             - name: acme
@@ -54,7 +54,7 @@ tests:
 
   - it: gives each project a base of its Jira issues and its repos' docs, each repo under its own path
     set:
-      resources.knowledge.projects:
+      knowledge.projects:
         repoDocs:
           include: ["README.md"]
         list:
@@ -126,8 +126,8 @@ tests:
 
   - it: refuses a secret key the ExternalSecret never asks for
     set:
-      resources.knowledge.oikb.secretEnv:
+      knowledge.oikb.secretEnv:
         SOME_TOKEN: never-declared
     asserts:
       - failedTemplate:
-          errorMessage: 'oikb wants secret key "never-declared", which resources.secrets.keys does not list'
+          errorMessage: 'oikb wants secret key "never-declared", which secretKeys does not list'

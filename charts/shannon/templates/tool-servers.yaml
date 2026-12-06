@@ -1,4 +1,4 @@
-{{- $ts := .Values.resources.toolServers -}}
+{{- $ts := .Values.toolServers -}}
 {{- if $ts -}}
 {{- $code := required "code is required" .Values.code -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
@@ -7,7 +7,7 @@
 {{- with $ts.github }}
 {{- range $org := include "shannon.githubOrgs" $ | fromJsonArray }}
 {{- $declared = append $declared (dict
-      "url" (required "toolServers.github.proxyUrl is required" $.Values.resources.toolServers.github.proxyUrl)
+      "url" (required "toolServers.github.proxyUrl is required" $.Values.toolServers.github.proxyUrl)
       "path" (printf "/%s/mcp" $org)
       "type" "mcp"
       "auth_type" "none"

@@ -7,5 +7,5 @@ http://{{ required "code is required" .Values.code }}-open-webui
 {{- end -}}
 
 {{- define "shannon.openWebuiKeyKey" -}}
-{{ required "openWebui.apiKeyKey is required" (.Values.resources.openWebui | default dict).apiKeyKey }}
+{{ required "openWebui.apiKeyKey is required" (.Values.openWebui | default dict).apiKeyKey }}
 {{- end -}}

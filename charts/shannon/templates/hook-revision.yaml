@@ -1,11 +1,11 @@
 {{- $hooks := dict -}}
-{{- if .Values.resources.toolServers }}
+{{- if .Values.toolServers }}
 {{- $_ := set $hooks "tool-servers" (include (print $.Template.BasePath "/tool-servers.yaml") . | sha256sum) }}
 {{- end }}
-{{- if .Values.resources.terminals }}
+{{- if .Values.terminals }}
 {{- $_ := set $hooks "terminals" (include (print $.Template.BasePath "/terminals.yaml") . | sha256sum) }}
 {{- end }}
-{{- if .Values.resources.openWebui }}
+{{- if .Values.openWebui }}
 {{- $_ := set $hooks "open-webui-config" (include (print $.Template.BasePath "/open-webui-config.yaml") . | sha256sum) }}
 {{- end }}
 {{- if $hooks -}}

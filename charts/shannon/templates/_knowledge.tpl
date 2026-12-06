@@ -1,7 +1,7 @@
 {{- define "shannon.knowledge-data" -}}
-{{- $kn := .Values.resources.knowledge -}}
+{{- $kn := .Values.knowledge -}}
 {{- $bases := list -}}
-{{- $github := .Values.resources.github -}}
+{{- $github := .Values.github -}}
 {{- $declared := $kn.bases | default list -}}
 {{- with $kn.projects }}
 {{- $repoDocs := required "knowledge.projects.repoDocs is required" .repoDocs -}}

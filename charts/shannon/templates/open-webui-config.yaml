@@ -1,9 +1,9 @@
-{{- $ow := .Values.resources.openWebui -}}
+{{- $ow := .Values.openWebui -}}
 {{- if $ow -}}
 {{- $code := required "code is required" .Values.code -}}
 {{- $model := required "openWebui.model is required" $ow.model -}}
 {{- $model = merge (dict "access_grants" (include "shannon.everyone" . | fromJsonArray)) (deepCopy $model) -}}
-{{- if (.Values.resources.toolServers | default dict).github }}
+{{- if (.Values.toolServers | default dict).github }}
 {{- $toolIds := ($model.meta | default dict).toolIds | default list -}}
 {{- range $org := include "shannon.githubOrgs" . | fromJsonArray }}
 {{- $toolIds = append $toolIds (printf "server:mcp:github-%s" $org) -}}
@@ -13,7 +13,7 @@
 {{- $termMeta := dict -}}
 {{- with $ow.defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
 {{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
-{{- $knowledge := .Values.resources.knowledge -}}
+{{- $knowledge := .Values.knowledge -}}
 {{- $prompts := list -}}
 {{- range $ow.prompts }}
 {{- if not (regexMatch "^[a-zA-Z0-9-]+$" .command) }}

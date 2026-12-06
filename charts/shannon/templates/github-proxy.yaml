@@ -1,12 +1,12 @@
-{{- with .Values.resources.github }}
+{{- with .Values.github }}
 {{- $code := required "code is required" $.Values.code -}}
 {{- $name := printf "%s-github-proxy" $code -}}
 {{- $mcp := dict -}}
-{{- range $.Values.resources.services }}
+{{- range $.Values.services }}
 {{- if eq .name "github-mcp" }}{{ $mcp = . }}{{ end }}
 {{- end }}
 {{- if not $mcp }}
-{{- fail "resources.github needs a github-mcp service in resources.services to proxy to" }}
+{{- fail "github needs a github-mcp service in services to proxy to" }}
 {{- end }}
 {{- $nginx := include "shannon.github-proxy-nginx" (dict "code" $code "port" $mcp.port "orgs" (include "shannon.githubOrgs" $ | fromJsonArray)) -}}
 {{/* github-mcp-server's http mode takes the token per request; njs reads each org's from the kubelet-refreshed secret */}}
@@ -48,7 +48,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: {{ required "resources.github.proxyImage is required" .proxyImage }}
+          image: {{ required "github.proxyImage is required" .proxyImage }}
           ports:
             - containerPort: 8080
           readinessProbe:

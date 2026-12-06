@@ -6,90 +6,90 @@ image: ghcr.io/example/github-proxy:1@sha256:00000000000000000000000000000000000
 githubAppClientId: Iv1.example
 emailHeader: X-Example-Email
 
-resources:
-  secrets:
-    keys:
-      - openwebui-google-client-secret
-      - openwebui-secret-key
-      - openwebui-llm-api-key
-      - shannon-api-key
-      - comfyui-mcp-key
-  github:
-    proxyImage: nginxinc/nginx-unprivileged:1.29.8-alpine
-  services:
-    - name: github-mcp
-      image: ghcr.io/github/github-mcp-server:v1.14.0
-      args: [http]
-      port: 8082
-      env:
-        - name: GITHUB_READ_ONLY
-          value: "true"
+secretKeys:
+  - openwebui-google-client-secret
+  - openwebui-secret-key
+  - openwebui-llm-api-key
+  - shannon-api-key
+  - comfyui-mcp-key
 
-  knowledge:
-    interval: 1h
-    oikb:
-      image: ghcr.io/open-webui/oikb:dev-672094b
-      secretEnv:
-        OPEN_WEBUI_API_KEY: shannon-api-key
-    bases:
-      - name: Jira
-        sources:
-          - name: jira-acme
-            source: jira:ACME
-    projects:
-      repoDocs:
-        include: ["README.md"]
-      list:
-        - key: ACME
-          name: Acme
-          repos: [acme-inc/acme]
+github:
+  proxyImage: nginxinc/nginx-unprivileged:1.29.8-alpine
 
-  terminals:
-    connections:
-      - id: shannon
-        url: http://shannon-open-terminal:8000
-        key: "@@OPEN_TERMINAL_API_KEY@@"
-        everyone: true
+services:
+  - name: github-mcp
+    image: ghcr.io/github/github-mcp-server:v1.14.0
+    args: [http]
+    port: 8082
+    env:
+      - name: GITHUB_READ_ONLY
+        value: "true"
 
-  openWebui:
-    apiKeyKey: shannon-api-key
-    webSearch:
-      ENABLE_WEB_SEARCH: true
-      WEB_SEARCH_ENGINE: searxng
-    model:
-      id: shannon
-      base_model_id: qwen3-14b-1m
-      name: Shannon
-    projectKnowledge: [Confluence — Hostco Solutions]
-    projectToolIds: ["server:mcp:atlassian"]
-    projectMeta:
-      defaultFeatureIds: [web_search]
-    prompts:
-      - command: groom
-        name: Groom a story
-        content: "Groom {{issue}}"
-    projectSystemPrompt: "You help the {{ .name }} team; its Jira project is {{ .key }}."
-    defaults:
-      DEFAULT_MODELS: shannon
-      DEFAULT_PINNED_MODELS: shannon
-
-  toolServers:
-    maxSpecChars: 40000
+knowledge:
+  interval: 1h
+  oikb:
+    image: ghcr.io/open-webui/oikb:dev-672094b
     secretEnv:
-      COMFYUI_MCP_KEY: comfyui-mcp-key
-    connections:
-      - url: https://mcp.atlassian.com
-        path: /v2/mcp
-        type: mcp
-        auth_type: oauth_2.1
-        info:
-          id: atlassian
-          name: Atlassian
-      - url: https://comfyui.example
-        path: /mcp
-        type: mcp
-        auth_type: bearer
-        key: "@@COMFYUI_MCP_KEY@@"
-        info:
-          id: comfyui
-          name: ComfyUI
+      OPEN_WEBUI_API_KEY: shannon-api-key
+  bases:
+    - name: Jira
+      sources:
+        - name: jira-acme
+          source: jira:ACME
+  projects:
+    repoDocs:
+      include: ["README.md"]
+    list:
+      - key: ACME
+        name: Acme
+        repos: [acme-inc/acme]
+
+terminals:
+  connections:
+    - id: shannon
+      url: http://shannon-open-terminal:8000
+      key: "@@OPEN_TERMINAL_API_KEY@@"
+      everyone: true
+
+openWebui:
+  apiKeyKey: shannon-api-key
+  webSearch:
+    ENABLE_WEB_SEARCH: true
+    WEB_SEARCH_ENGINE: searxng
+  model:
+    id: shannon
+    base_model_id: qwen3-14b-1m
+    name: Shannon
+  projectKnowledge: [Confluence — Hostco Solutions]
+  projectToolIds: ["server:mcp:atlassian"]
+  projectMeta:
+    defaultFeatureIds: [web_search]
+  prompts:
+    - command: groom
+      name: Groom a story
+      content: "Groom {{issue}}"
+  projectSystemPrompt: "You help the {{ .name }} team; its Jira project is {{ .key }}."
+  defaults:
+    DEFAULT_MODELS: shannon
+    DEFAULT_PINNED_MODELS: shannon
+
+toolServers:
+  maxSpecChars: 40000
+  secretEnv:
+    COMFYUI_MCP_KEY: comfyui-mcp-key
+  connections:
+    - url: https://mcp.atlassian.com
+      path: /v2/mcp
+      type: mcp
+      auth_type: oauth_2.1
+      info:
+        id: atlassian
+        name: Atlassian
+    - url: https://comfyui.example
+      path: /mcp
+      type: mcp
+      auth_type: bearer
+      key: "@@COMFYUI_MCP_KEY@@"
+      info:
+        id: comfyui
+        name: ComfyUI
