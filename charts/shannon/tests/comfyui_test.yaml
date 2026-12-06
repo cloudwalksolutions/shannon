@@ -1,0 +1,73 @@
+suite: image generation with ComfyUI, from one setting
+release:
+  name: team-ai
+set:
+  comfyui:
+    url: https://comfyui.example
+    apiKeyKey: comfyui-api-key
+    mcpKeyKey: comfyui-mcp-key
+tests:
+  - it: connects Open WebUI's image generation to that ComfyUI, with a workflow that needs nothing more
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"ENABLE_IMAGE_GENERATION":true'
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"IMAGE_GENERATION_DEFAULT_MODEL":"comfyui:z_image_turbo_bf16\.safetensors"'
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"type":"comfyui","url":"https://comfyui\.example"'
+      - matchRegex:
+          path: data["images.json"]
+          pattern: 'KSampler'
+
+  - it: turns those tools on for the Shannon model
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"toolIds":\["server:mcp:comfyui"\]'
+
+  - it: registers them after each install with the admin key the chart created
+    template: tool-servers.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-admin
+                key: api-key
+
+  - it: gives the model that ComfyUI's tools, reached with their own key from the Secret
+    template: tool-servers.yaml
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"key": "@@COMFYUI_MCP_KEY@@"[\s\S]*"url": "https://comfyui\.example/mcp"'
+        documentSelector:
+          path: kind
+          value: ConfigMap
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMFYUI_MCP_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai
+                key: comfyui-mcp-key
+        documentSelector:
+          path: kind
+          value: Job

@@ -21,6 +21,33 @@ searxng:
 terminal:
   enabled: true
   image: ghcr.io/cloudwalksolutions/open-terminal:da876f5a5c839098ee532a2d78366128715cabf3@sha256:4863ccdeb91c977249360ec9d8997e22964208c92962077d7a690f2d31c3c422
+comfyui:
+  url: ""
+  apiKeyKey: ""
+  mcpKeyKey: ""
+  mcpPath: /mcp
+  model: z_image_turbo_bf16.safetensors
+  size: 1024x1024
+  steps: 8
+  nodes:
+    - {type: model, key: unet_name, node_ids: ["1"]}
+    - {type: prompt, key: text, node_ids: ["5"]}
+    - {type: width, key: width, node_ids: ["7"]}
+    - {type: height, key: height, node_ids: ["7"]}
+    - {type: "n", key: batch_size, node_ids: ["7"]}
+    - {type: steps, key: steps, node_ids: ["8"]}
+    - {type: seed, key: seed, node_ids: ["8"]}
+  workflow:
+    "1": {class_type: UNETLoader, inputs: {unet_name: z_image_turbo_bf16.safetensors, weight_dtype: default}}
+    "2": {class_type: CLIPLoader, inputs: {clip_name: qwen_3_4b.safetensors, type: lumina2, device: default}}
+    "3": {class_type: VAELoader, inputs: {vae_name: ae.safetensors}}
+    "4": {class_type: ModelSamplingAuraFlow, inputs: {model: ["1", 0], shift: 3}}
+    "5": {class_type: CLIPTextEncode, inputs: {clip: ["2", 0], text: ""}}
+    "6": {class_type: ConditioningZeroOut, inputs: {conditioning: ["5", 0]}}
+    "7": {class_type: EmptySD3LatentImage, inputs: {width: 1024, height: 1024, batch_size: 1}}
+    "8": {class_type: KSampler, inputs: {model: ["4", 0], positive: ["5", 0], negative: ["6", 0], latent_image: ["7", 0], seed: 0, steps: 8, cfg: 1, sampler_name: res_multistep, scheduler: simple, denoise: 1}}
+    "9": {class_type: VAEDecode, inputs: {samples: ["8", 0], vae: ["3", 0]}}
+    "10": {class_type: SaveImage, inputs: {images: ["9", 0], filename_prefix: shannon}}
 openWebui:
   defaultUserRole: pending
   model:

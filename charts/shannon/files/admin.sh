@@ -18,7 +18,7 @@ store_key() {
 }
 
 wait_for_open_webui
-if [ -n "${API_KEY:-}" ] && api /auths/ >/dev/null 2>&1; then
+if [ -n "${API_KEY:-}" ] && api /configs/tool_servers >/dev/null 2>&1; then
   echo "the admin API key in $SECRET already works"
   exit 0
 fi
