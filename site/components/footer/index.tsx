@@ -11,7 +11,7 @@ export function Footer() {
           <p className={styles.line}>{site.tagline}</p>
         </div>
         <nav className={styles.links} aria-label="Footer">
-          <a href={site.guide}>Install</a>
+          <a href={site.guide}>Docs</a>
           <a href={site.repo}>GitHub</a>
           <a href={site.llmServer}>llm-server</a>
           <a href={`${site.repo}/blob/main/LICENSE`}>License</a>

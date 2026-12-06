@@ -11,7 +11,7 @@ export function Header() {
           <Mark />
         </Link>
         <nav className={styles.nav} aria-label="Main">
-          <a href={site.guide}>Install</a>
+          <Link href={site.guide}>Docs</Link>
           <a href={site.repo}>GitHub</a>
         </nav>
       </div>
