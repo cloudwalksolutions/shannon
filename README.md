@@ -14,7 +14,15 @@ This repository is being filled in piece by piece. What is here today:
 
 ## The charts
 
-No chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
+A tag `v<version>` publishes every chart at that version to
+`oci://ghcr.io/cloudwalksolutions/charts/<chart>`:
+
+```sh
+helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon --version <version> \
+  --set open-webui.openaiBaseApiUrl=<your server>/v1
+```
+
+`charts/shannon` installs Open WebUI as a dependency, configured
 under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
 OpenAI-compatible server you point it at. With no values it installs Open WebUI, named for the
 release, creates its first admin, and sets up a model named Shannon on the first model your
