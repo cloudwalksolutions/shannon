@@ -65,6 +65,12 @@ base="$(curl -sS "$url/api/v1/models/model?id=shannon" -H "Authorization: Bearer
 [[ "$base" == stand-in ]] && ok "the Shannon model is set up on the first model the server serves" \
   || { show_pods; die "the Shannon model sits on '${base:-nothing}', not the server's stand-in"; }
 
+answer="$(curl -sS "$url/api/chat/completions" -H "Authorization: Bearer $api_key" -H 'Content-Type: application/json' \
+  --data '{"model": "shannon", "stream": false, "messages": [{"role": "user", "content": "hello"}]}')"
+[[ "$(jq -r '.choices[0].message.content' <<<"$answer" 2>/dev/null)" == "stand-in heard: hello" ]] \
+  && ok "a message to the Shannon model comes back answered by the LLM server" \
+  || { show_pods; die "a chat with the Shannon model was not answered by the server: $answer"; }
+
 searched="$(kubectl get --raw '/api/v1/namespaces/default/services/shannon-searxng:8080/proxy/search?q=shannon&format=json' 2>&1 | jq -r '.query' 2>/dev/null || true)"
 [[ "$searched" == shannon ]] && ok "the install has a search engine of its own, which answers in JSON" \
   || { show_pods; die "no search engine answered a JSON search: got '${searched:-nothing}'"; }
