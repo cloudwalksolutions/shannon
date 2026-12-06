@@ -1,0 +1,40 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(5, 5, 5, 0.86);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid $rule;
+}
+
+.bar {
+  @include container;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 4.5rem;
+}
+
+.home {
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: $spacing-lg;
+
+  a {
+    color: $text-secondary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    transition: color $transition-fast;
+
+    &:hover {
+      color: $text-heading;
+    }
+  }
+}

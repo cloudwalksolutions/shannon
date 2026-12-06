@@ -1,0 +1,132 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins' as *;
+
+.hero {
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
+  padding: $spacing-4xl 0;
+
+  @include lg-up {
+    padding: 7rem 0 6rem;
+  }
+}
+
+.heroInner {
+  @include container;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 56rem;
+  text-align: center;
+}
+
+.eyebrow {
+  @include eyebrow;
+  margin-bottom: $spacing-md;
+}
+
+.title {
+  @include heading-1;
+}
+
+.dim {
+  color: $text-secondary;
+}
+
+.lead {
+  @include body-lg;
+  max-width: 40rem;
+  margin-top: $spacing-lg;
+}
+
+.install {
+  width: 100%;
+  max-width: 46rem;
+  margin-top: $spacing-2xl;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $spacing-md;
+  margin-top: $spacing-xl;
+}
+
+.primary {
+  @include button-primary;
+}
+
+.secondary {
+  @include button-secondary;
+}
+
+.section {
+  @include section;
+}
+
+.inner {
+  @include container;
+}
+
+.narrow {
+  @include container;
+  max-width: 46rem;
+  text-align: center;
+}
+
+.heading {
+  @include heading-2;
+}
+
+.grid,
+.steps {
+  display: grid;
+  gap: $spacing-md;
+  margin: $spacing-2xl 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include md-up {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include lg-up {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  @include card;
+  padding: $spacing-lg;
+}
+
+.cardTitle {
+  color: $text-heading;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+}
+
+.cardBody {
+  margin-top: $spacing-sm;
+  color: $text-secondary;
+  line-height: 1.65;
+}
+
+.step {
+  margin-bottom: $spacing-md;
+  color: $text-muted;
+  font-family: $font-family-mono;
+  font-size: $font-size-sm;
+}
+
+.prose {
+  @include body-lg;
+  margin-top: $spacing-lg;
+}
+
+.cta {
+  @include section;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 100%, $accent-glow, transparent 70%),
+    $background-band;
+}

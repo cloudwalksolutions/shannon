@@ -20,8 +20,14 @@ Run each as its own command and read its result before the next.
 charts/test.sh                              # every chart's unit tests; offline, seconds
 e2e/install.sh                              # a real install on a throwaway k3d cluster; ~4 minutes
 (cd images/github-proxy && go test -race ./...)
-make clean                                  # removes what the two above leave on this machine
+yarn --cwd site lint                        # the site at shannon.money
+yarn --cwd site build                       # its static export, into site/out
+make clean                                  # removes what all of these leave on this machine
 ```
+
+The site is Next.js with plain SCSS, built with yarn, never npm. It has no browser tests: look
+at a change with `yarn --cwd site dev` before opening its pull request. Its colors and type
+live in `site/styles/_variables.scss`; a merge to `main` deploys it.
 
 `e2e/install.sh` is expensive. Run it once a change is believed finished, not while iterating:
 drive the change with `charts/test.sh` and the script tests under `charts/*/tests/`, and check

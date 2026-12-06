@@ -1,0 +1,44 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.footer {
+  border-top: 1px solid $rule;
+  background: $background-band;
+}
+
+.inner {
+  @include container;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xl;
+  padding-top: $spacing-3xl;
+  padding-bottom: $spacing-3xl;
+
+  @include md-up {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+}
+
+.line {
+  margin-top: $spacing-sm;
+  color: $text-muted;
+  font-size: $font-size-sm;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-lg;
+
+  a {
+    color: $text-secondary;
+    font-size: $font-size-sm;
+    text-decoration: none;
+
+    &:hover {
+      color: $text-heading;
+    }
+  }
+}

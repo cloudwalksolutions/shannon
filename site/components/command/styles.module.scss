@@ -1,0 +1,47 @@
+@use '../../styles/variables' as *;
+
+.command {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-md;
+  width: 100%;
+  padding: $spacing-md $spacing-lg;
+  background: $ink-950;
+  border: 1px solid $rule-strong;
+  border-radius: $radius-lg;
+  text-align: left;
+}
+
+.text {
+  flex: 1;
+  margin: 0;
+  overflow-x: auto;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  line-height: 1.7;
+
+  &::before {
+    content: '$ ';
+    color: $text-muted;
+  }
+}
+
+.copy {
+  flex-shrink: 0;
+  padding: $spacing-xs $spacing-sm;
+  background: transparent;
+  border: 1px solid $rule-strong;
+  border-radius: $radius-sm;
+  color: $text-secondary;
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition:
+    color $transition-fast,
+    border-color $transition-fast;
+
+  &:hover {
+    color: $text-heading;
+    border-color: $accent;
+  }
+}
