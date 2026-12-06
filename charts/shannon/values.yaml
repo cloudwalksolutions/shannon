@@ -14,6 +14,12 @@ open-webui:
     enabled: false
   pipelines:
     enabled: false
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+    failureThreshold: 60
   websocket:
     manager: ""
     redis:

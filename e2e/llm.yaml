@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm
+data:
+  serve.py: |
+    import json
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    MODELS = {"object": "list", "data": [{"id": "stand-in", "object": "model", "owned_by": "e2e"}]}
+
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = json.dumps(MODELS).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+
+    HTTPServer(("", 8000), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm
+spec:
+  selector:
+    matchLabels:
+      app: llm
+  template:
+    metadata:
+      labels:
+        app: llm
+    spec:
+      containers:
+        - name: llm
+          image: python:3.13-alpine
+          command: [python, /srv/serve.py]
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /v1/models
+              port: 8000
+          volumeMounts:
+            - name: script
+              mountPath: /srv
+      volumes:
+        - name: script
+          configMap:
+            name: llm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm
+spec:
+  selector:
+    app: llm
+  ports:
+    - port: 8000
