@@ -61,6 +61,9 @@ openWebui:
 open-webui:
   image:
     tag: "0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22"
+  persistence:
+    annotations:
+      helm.sh/resource-policy: keep
   extraEnvVars:
     - name: ENABLE_API_KEYS
       value: "true"
