@@ -10,12 +10,6 @@ tests:
       path: kind
       value: ConfigMap
     asserts:
-      - equal:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
-          value: PostSync
-      - equal:
-          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
-          value: "-1"
       - matchRegex:
           path: data["connections.json"]
           pattern: '"TOOL_SERVER_CONNECTIONS"'
@@ -41,14 +35,14 @@ tests:
           path: data["connections.json"]
           pattern: '"auth_type": ?"oauth_2\.1"'
 
-  - it: converges after every sync, because the env var only ever seeds
+  - it: converges after every install and upgrade, because the env var only ever seeds
     documentSelector:
       path: kind
       value: Job
     asserts:
       - equal:
-          path: metadata.annotations["argocd.argoproj.io/hook"]
-          value: PostSync
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
       - equal:
           path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
           value: shannon

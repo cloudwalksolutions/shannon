@@ -38,10 +38,6 @@ metadata:
   name: {{ $code }}-terminals
   labels:
     {{- toYaml $.Values.labels | nindent 4 }}
-  annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
-    argocd.argoproj.io/sync-wave: "-1"
 data:
   connections.json: |
 {{ toPrettyJson $conns | indent 4 }}
@@ -59,8 +55,6 @@ metadata:
   labels:
     {{- toYaml $.Values.labels | nindent 4 }}
   annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     helm.sh/hook: post-install,post-upgrade
     helm.sh/hook-delete-policy: before-hook-creation
     helm.sh/hook-weight: "1"
