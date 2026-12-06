@@ -17,6 +17,8 @@ data:
         def do_POST(self):
             asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             heard = asked["messages"][-1]["content"]
+            if self.headers.get("Authorization") == "Bearer stand-in-key":
+                heard += ", from a caller holding the key"
             self.answer({
                 "id": "chat-1",
                 "object": "chat.completion",

@@ -144,6 +144,13 @@ spec:
                   key: {{ include "shannon.openWebuiKeyKey" . }}
             - name: BASE_URL
               value: {{ include "shannon.openWebuiUrl" . }}
+            {{- with (index .Values "open-webui").openaiApiKeyExistingSecret }}
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ required "open-webui.openaiApiKeyExistingSecretKey is required with openaiApiKeyExistingSecret" (index $.Values "open-webui").openaiApiKeyExistingSecretKey }}
+            {{- end }}
             {{- with $images }}
             - name: IMAGE_API_KEY
               valueFrom:
@@ -159,6 +166,11 @@ spec:
               c=/etc/open-webui
               . "$c/open-webui.sh"
               wait_for_open_webui
+              {{- with (index .Values "open-webui").openaiBaseApiUrl }}
+              openai /config | jq --arg url {{ . | quote }} --arg key "${LLM_API_KEY:-}" \
+                  '.OPENAI_API_BASE_URLS[0] = $url | if $key != "" then .OPENAI_API_KEYS[0] = $key else . end' \
+                | openai /config/update -X POST --data @- >/dev/null
+              {{- end }}
               grants='map({principal_type, principal_id, permission}) | sort'
               sh "$c/groups.sh" ensure "$c/models.json" /tmp/granted-models.json
               {{- if $knowledge }}
