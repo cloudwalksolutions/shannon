@@ -8,6 +8,7 @@ This repository is being filled in piece by piece. What is here today:
 |---|---|
 | `images/github-proxy` | Lets each developer use GitHub from Shannon as themselves |
 | `images/open-terminal` | The terminal Shannon runs code in, with the toolchains a developer expects |
+| `images/curl-jq` | `curl` and `jq`, for the jobs that set Open WebUI up through its API |
 | `charts/shannon` | Open WebUI, plus what Shannon adds to it: its settings, tools, terminals, knowledge and GitHub sign-in |
 | `charts/searxng` | SearXNG, the search engine Shannon's web search calls, reachable inside the cluster only |
 | `charts/shannon-terminal` | One developer's own terminal, acting on GitHub as them |
