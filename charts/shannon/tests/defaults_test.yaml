@@ -11,6 +11,32 @@ tests:
           path: metadata.name
           value: team-ai-open-webui
 
+  - it: brings a search engine of its own
+    template: charts/searxng/templates/searxng.yaml
+    documentSelector:
+      path: kind
+      value: Service
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-ai-searxng
+
+  - it: searches the web through that engine
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["web.json"]
+          pattern: '"ENABLE_WEB_SEARCH":true'
+      - matchRegex:
+          path: data["web.json"]
+          pattern: '"SEARXNG_QUERY_URL":"http://team-ai-searxng:8080/search\?q=\\u003cquery\\u003e"'
+      - matchRegex:
+          path: data["web.json"]
+          pattern: '"WEB_SEARCH_ENGINE":"searxng"'
+
   - it: runs no Redis, which one Open WebUI replica has no use for
     template: charts/open-webui/templates/websocket-redis.yaml
     asserts:

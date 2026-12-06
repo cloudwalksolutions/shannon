@@ -63,7 +63,7 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "-1"
 data:
-  web.json: {{ toJson (required "openWebui.webSearch is required" $ow.webSearch) | quote }}
+  web.json: {{ toJson (merge (deepCopy ($ow.webSearch | default dict)) (include "shannon.ownWebSearch" . | fromJson)) | quote }}
   models.json: {{ toJson (dict "models" $models) | quote }}
   prompts.json: {{ toJson $prompts | quote }}
   defaults.json: {{ toJson (merge (dict "DEFAULT_MODEL_METADATA" nil "DEFAULT_MODEL_PARAMS" nil "MODEL_ORDER_LIST" $order) (required "openWebui.defaults is required" $ow.defaults)) | quote }}

@@ -7,3 +7,7 @@ dependencies:
   - name: open-webui
     version: 18.4.0
     repository: oci://ghcr.io/open-webui/helm-charts
+  - name: searxng
+    version: 0.1.0
+    repository: file://../searxng
+    condition: searxng.enabled

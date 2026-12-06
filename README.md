@@ -9,11 +9,12 @@ This repository is being filled in piece by piece. What is here today:
 | `images/github-proxy` | Lets each developer use GitHub from Shannon as themselves |
 | `images/open-terminal` | The terminal Shannon runs code in, with the toolchains a developer expects |
 | `charts/shannon` | Open WebUI, plus what Shannon adds to it: its settings, tools, terminals, knowledge and GitHub sign-in |
+| `charts/searxng` | SearXNG, the search engine Shannon's web search calls, reachable inside the cluster only |
 | `charts/shannon-terminal` | One developer's own terminal, acting on GitHub as them |
 
 ## The charts
 
-Neither chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
+No chart is published yet. `charts/shannon` installs Open WebUI as a dependency, configured
 under the `open-webui:` key, with its own Ollama and Pipelines off: the models are served by an
 OpenAI-compatible server you point it at. With no values it installs Open WebUI, named for the
 release, creates its first admin, and sets up a model named Shannon on the first model your
@@ -33,6 +34,10 @@ kubectl get secret <release>-admin -o jsonpath='{.data.password}' | base64 -d
 
 The same Secret holds that admin's API key, `api-key`, which Shannon's own setup uses. An
 install over an Open WebUI that already has an admin sets `admin.create: false`.
+
+Web search is on, through a [SearXNG](https://docs.searxng.org) the chart installs beside Open
+WebUI from `charts/searxng`. To use a search engine you already run, set
+`searxng.enabled: false` and put Open WebUI's web search settings under `openWebui.webSearch`.
 
 ```sh
 charts/test.sh
