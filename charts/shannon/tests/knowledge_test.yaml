@@ -1,0 +1,133 @@
+suite: knowledge bases declared by name and kept in sync
+templates:
+  - knowledge.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: shares each base with exactly who may read it
+    set:
+      resources.knowledge.bases:
+        - name: Confluence
+          everyone: true
+          sources: [{name: confluence-cs, source: "confluence:CS"}]
+        - name: Datacenter docs
+          sources: [{name: docs, source: "github:hostorg/platform"}]
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '\{"accessGrants":\[\{"permission":"read","principal_id":"\*","principal_type":"user"\}\],"description":"","name":"Confluence"'
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '\{"accessGrants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\}\],"description":"","name":"Datacenter docs"'
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '\{"accessGrants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\},\{"permission":"read","principal_id":"@@group:acme.example@@","principal_type":"group"\}\],"description":"","name":"Acme"'
+
+  - it: refuses a source that names nothing to sync
+    set:
+      resources.knowledge.bases:
+        - name: Jira
+          sources:
+            - name: jira-acme
+    asserts:
+      - failedTemplate:
+          errorMessage: "knowledge base Jira has a source with no source"
+
+  - it: reads each repo with the App token for the org that owns it
+    set:
+      resources.knowledge.bases:
+        - name: Acme
+          sources:
+            - name: acme
+              source: github:acme-inc/acme
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '"auth":\{"token":"\$\{GITHUB_TOKEN_ACME_INC\}"\}'
+
+  - it: gives each project a base of its Jira issues and its repos' docs, each repo under its own path
+    set:
+      resources.knowledge.projects:
+        repoDocs:
+          include: ["README.md"]
+        list:
+          - key: ACME
+            name: Acme
+            repos: [acme-inc/acme]
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '"description":"","name":"Acme","sources":\[\{"name":"jira-acme","source":"jira:ACME"\},\{"auth":\{"token":"\$\{GITHUB_TOKEN_ACME_INC\}"\},"filter":\{"include":\["README.md"\]\},"name":"acme-inc-acme","source":"github:acme-inc/acme","target-path":"acme-inc/acme"\}\]\}'
+
+  - it: asks the platform to scrape its sync metrics
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["platform.example/metrics-port"]
+          value: "8080"
+      - equal:
+          path: spec.template.metadata.annotations["platform.example/metrics-path"]
+          value: metrics/
+
+  - it: never runs two oikb pods at once, or both create the same new base
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 0
+              maxUnavailable: 1
+
+  - it: gives oikb every org's App token
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            secretRef:
+              name: shannon-github
+
+  - it: syncs into the app's own Open WebUI, with the key the app names once
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: BASE_URL
+            value: http://shannon-open-webui
+      - equal:
+          path: spec.template.spec.initContainers[0].env[0].valueFrom.secretKeyRef.key
+          value: shannon-api-key
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPEN_WEBUI_URL
+            value: http://shannon-open-webui
+
+  - it: refuses a secret key the ExternalSecret never asks for
+    set:
+      resources.knowledge.oikb.secretEnv:
+        SOME_TOKEN: never-declared
+    asserts:
+      - failedTemplate:
+          errorMessage: 'oikb wants secret key "never-declared", which resources.secrets.keys does not list'

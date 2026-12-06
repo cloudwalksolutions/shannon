@@ -1,0 +1,44 @@
+suite: the jobs that converge Open WebUI over its API
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: converges models and settings without installing anything at run time
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts: &hook
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: ^ghcr\.io/example/curl-jq:[0-9a-f]{40}@sha256:[0-9a-f]{64}$
+      - notMatchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: apk add
+
+  - it: converges tool servers without installing anything at run time
+    template: tool-servers.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts: *hook
+
+  - it: converges terminals without installing anything at run time
+    template: terminals.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts: *hook
+
+  - it: creates knowledge bases without installing anything at run time
+    template: knowledge.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].image
+          pattern: ^ghcr\.io/example/curl-jq:[0-9a-f]{40}@sha256:[0-9a-f]{64}$
+      - notMatchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: apk add

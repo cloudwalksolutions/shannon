@@ -1,0 +1,25 @@
+code: ""
+host: ""
+labels: {}
+egressLabel: ""
+name: ""
+email: ""
+github: ""
+images:
+  terminal: ""
+  githubProxy: ""
+  curlJq: ""
+secret: ""
+apiKeyKey: ""
+machineKeyKey: open-terminal-api-key
+dockerService: ""
+signinService: ""
+openWebuiUrl: ""
+info: ""
+executeTimeout: "120"
+scratchSizeLimit: 20Gi
+resources:
+  cpu: 250m
+  memory: 512Mi
+  cpuLimit: "4"
+  memoryLimit: 8Gi

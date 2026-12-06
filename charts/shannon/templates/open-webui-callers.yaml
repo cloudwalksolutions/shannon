@@ -1,0 +1,20 @@
+{{- if .Values.resources.openWebui -}}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .Values.code }}-open-webui-callers
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Values.code }}
+      app.kubernetes.io/component: open-webui
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ingress-nginx
+            app.kubernetes.io/name: ingress-nginx
+            app.kubernetes.io/component: controller
+        - matchLabels: {}
+{{- end }}

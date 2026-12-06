@@ -1,0 +1,105 @@
+{{- with .Values.resources.github }}
+{{- $code := required "code is required" $.Values.code -}}
+{{- $name := printf "%s-github-proxy" $code -}}
+{{- $mcp := dict -}}
+{{- range $.Values.resources.services }}
+{{- if eq .name "github-mcp" }}{{ $mcp = . }}{{ end }}
+{{- end }}
+{{- if not $mcp }}
+{{- fail "resources.github needs a github-mcp service in resources.services to proxy to" }}
+{{- end }}
+{{- $nginx := include "shannon.github-proxy-nginx" (dict "code" $code "port" $mcp.port "orgs" (include "shannon.githubOrgs" $ | fromJsonArray)) -}}
+{{/* github-mcp-server's http mode takes the token per request; njs reads each org's from the kubelet-refreshed secret */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+data:
+  token.js: |
+    import fs from 'fs';
+    function read(r) {
+      return fs.readFileSync('/var/run/github/' + r.variables.github_org).toString().trim();
+    }
+    export default { read };
+  nginx.conf: |
+{{ $nginx | indent 4 }}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+      annotations:
+        reloader.stakater.com/auto: "false"
+        checksum/config: {{ $nginx | sha256sum | trunc 16 }}
+    spec:
+      containers:
+        - name: nginx
+          image: {{ required "resources.github.proxyImage is required" .proxyImage }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: config
+              mountPath: /etc/nginx/njs/token.js
+              subPath: token.js
+            - name: tokens
+              mountPath: /var/run/github
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 101
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: tokens
+          secret:
+            secretName: {{ $code }}-github
+        - name: tmp
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - port: 8080
+      targetPort: 8080
+{{- end }}

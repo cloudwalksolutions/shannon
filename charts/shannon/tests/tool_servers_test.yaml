@@ -1,0 +1,171 @@
+suite: tool servers an app cannot declare in git
+templates:
+  - tool-servers.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: carries the connections as the app declares them
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostSync
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "-1"
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"TOOL_SERVER_CONNECTIONS"'
+
+  - it: gives an MCP connection its whole address as the url, which is all Open WebUI dials
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"path": ?"",\s+"type": ?"mcp",\s+"url": ?"https://mcp\.atlassian\.com/v2/mcp"'
+
+  - it: sends every field the model requires, even where the value is null
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"key": ?null'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"auth_type": ?"oauth_2\.1"'
+
+  - it: converges after every sync, because the env var only ever seeds
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostSync
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: shannon
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.key
+          value: shannon-api-key
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: BASE_URL
+            value: http://shannon-open-webui
+
+  - it: keeps a connection's credential out of git, substituting it at run time
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"key": ?"@@COMFYUI_MCP_KEY@@"'
+
+  - it: takes that credential from the secret
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMFYUI_MCP_KEY
+            valueFrom:
+              secretKeyRef:
+                name: shannon
+                key: comfyui-mcp-key
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: 'substitute_secrets /tmp/connections.json COMFYUI_MCP_KEY'
+
+  - it: connects every tenant's GitHub org through the proxy, named for the org, for its tenant and the host
+    set:
+      resources.toolServers.connections: []
+      resources.toolServers.github:
+        proxyUrl: http://shannon-github-proxy:8080
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"auth_type": "none",\s+"config": \{\s+"access_grants": \[\s+\{\s+"permission": "read",\s+"principal_id": "@@group:host.example@@",\s+"principal_type": "group"\s+\},\s+\{\s+"permission": "read",\s+"principal_id": "@@group:acme.example@@",\s+"principal_type": "group"\s+\}\s+\],\s+"enable": true\s+\},\s+"info": \{\s+"description": "Code, pull requests, CI and alerts in acme-inc",\s+"id": "github-acme-inc",\s+"name": "GitHub — acme-inc"\s+\},\s+"key": null,\s+"path": "",\s+"type": "mcp",\s+"url": "http://shannon-github-proxy:8080/acme-inc/mcp"'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"id": "github-hostorg"'
+
+  - it: enables each connection for exactly who may use it, since an ungranted one is admin-only
+    set:
+      resources.toolServers.connections:
+        - url: https://mcp.atlassian.com
+          path: /v2/mcp
+          type: mcp
+          everyone: true
+          info: {id: atlassian}
+        - url: http://proxy
+          path: /acme-inc/mcp
+          type: mcp
+          org: acme-inc
+          info: {id: github-acme-inc}
+        - url: http://proxy
+          path: /hostorg/mcp
+          type: mcp
+          org: hostorg
+          info: {id: github-hostorg}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"access_grants": \[\s+\{\s+"permission": "read",\s+"principal_id": "\*",\s+"principal_type": "user"\s+\}\s+\],\s+"enable": true\s+\},\s+"info": \{\s+"id": "atlassian"'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"access_grants": \[\s+\{\s+"permission": "read",\s+"principal_id": "@@group:host.example@@",\s+"principal_type": "group"\s+\},\s+\{\s+"permission": "read",\s+"principal_id": "@@group:acme.example@@",\s+"principal_type": "group"\s+\}\s+\],\s+"enable": true\s+\},\s+"info": \{\s+"id": "github-acme-inc"'
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"access_grants": \[\s+\{\s+"permission": "read",\s+"principal_id": "@@group:host.example@@",\s+"principal_type": "group"\s+\}\s+\],\s+"enable": true\s+\},\s+"info": \{\s+"id": "github-hostorg"'
+
+  - it: refuses an MCP connection with no info.id, which its tool id is built from
+    set:
+      resources.toolServers.connections:
+        - url: https://example.com
+          path: /mcp
+          type: mcp
+          info:
+            name: Example
+    asserts:
+      - failedTemplate:
+          errorMessage: MCP connection https://example.com needs info.id — its tool id is server:mcp:<info.id>
+
+  - it: refuses tool servers with no limit on how much of the context window their tools take
+    set:
+      resources.toolServers.maxSpecChars: null
+    asserts:
+      - failedTemplate:
+          errorMessage: toolServers.maxSpecChars is required — every tool's schema is sent with each request
+
+  - it: refuses a connection with no path, which the API requires
+    set:
+      resources.toolServers.connections:
+        - url: https://example.com
+          type: mcp
+    asserts:
+      - failedTemplate:
+          errorMessage: every tool server connection needs a url and a path
+
+  - it: renders nothing for an app that declares no tool servers
+    set:
+      resources.toolServers: null
+    asserts:
+      - hasDocuments:
+          count: 0

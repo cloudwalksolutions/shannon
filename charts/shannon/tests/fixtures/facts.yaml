@@ -1,0 +1,12 @@
+groups: [host.example, acme.example]
+githubOrgDomains:
+  acme-inc: acme.example
+  hostorg: host.example
+jiraDomains:
+  ACME: acme.example
+egressLabel: platform.example/egress
+metricsAnnotations:
+  port: platform.example/metrics-port
+  path: platform.example/metrics-path
+images:
+  curlJq: ghcr.io/example/curl-jq:0000000000000000000000000000000000000000@sha256:0000000000000000000000000000000000000000000000000000000000000000

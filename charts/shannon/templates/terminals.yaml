@@ -1,0 +1,114 @@
+{{- $t := .Values.resources.terminals -}}
+{{- if $t -}}
+{{- $code := required "code is required" .Values.code -}}
+{{- $base := include "shannon.openWebuiUrl" . -}}
+{{- $conns := list -}}
+{{- range $t.connections }}
+{{- if or (not .id) (not .url) }}
+{{- fail "every terminal connection needs an id and a url" }}
+{{- end }}
+{{- $grants := include "shannon.everyone" $ -}}
+{{- if not .everyone }}
+{{- $grants = include "shannon.groupGrants" (dict "root" $ "domains" list) -}}
+{{- end }}
+{{- $conns = append $conns (dict
+      "id" .id
+      "name" (.name | default .id)
+      "enabled" true
+      "url" .url
+      "path" "/openapi.json"
+      "auth_type" "bearer"
+      "key" (required (printf "terminal %s needs a key" .id) .key)
+      "config" (merge (dict
+        "access_grants" ($grants | fromJsonArray)
+        "chat_uploads" "filesystem"
+        "working_directory_context" true) (.config | default dict))) }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $code }}-terminals
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  connections.json: |
+{{ toPrettyJson $conns | indent 4 }}
+  groups.json: {{ include "shannon.groups" . | quote }}
+  groups.sh: |
+{{ .Files.Get "files/groups.sh" | indent 4 }}
+  open-webui.sh: |
+{{ .Files.Get "files/open-webui.sh" | indent 4 }}
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $code }}-terminals
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: converge
+          image: {{ include "shannon.curlJqImage" . }}
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ include "shannon.openWebuiKeyKey" $ }}
+            - name: BASE_URL
+              value: {{ $base }}
+            {{- range $env, $key := $t.secretEnv }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ $key }}
+            {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              set -eu -o pipefail
+              . /etc/connections/open-webui.sh
+              cp /etc/connections/connections.json /tmp/connections.json
+              substitute_secrets /tmp/connections.json {{ keys ($t.secretEnv | default dict) | sortAlpha | join " " }}
+              wait_for_open_webui
+              sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
+              mv /tmp/granted.json /tmp/connections.json
+              terminals=/configs/machines
+              api $terminals | jq --slurpfile want /tmp/connections.json '
+                  ($want[0] | map(.id)) as $ids
+                  | map_values([.[]? | select(.id as $i | $ids | index($i) | not)] + $want[0])' >/tmp/upsert.json
+              api $terminals -X POST --data @/tmp/upsert.json >/dev/null
+              api $terminals | jq -e --slurpfile want /tmp/connections.json '
+                  def grants: map({principal_type, principal_id, permission}) | sort;
+                  first(.[]) as $have | $want[0] | all(. as $w |
+                    [$have[] | select(.id == $w.id and .enabled) | .config.access_grants | grants]
+                    == [$w.config.access_grants | grants])' >/dev/null \
+                || { echo "a terminal's grants did not take"; exit 1; }
+              jq -c '.[]' /tmp/connections.json | while read -r c; do
+                url=$(printf '%s' "$c" | jq -r .url)
+                printf '%s' "$c" | api $terminals/verify -X POST --data @- | jq -e '.status == true' >/dev/null \
+                  || { echo "Open WebUI cannot connect to $url"; exit 1; }
+              done
+              echo converged
+          volumeMounts:
+            - name: connections
+              mountPath: /etc/connections
+      volumes:
+        - name: connections
+          configMap:
+            name: {{ $code }}-terminals
+{{- end }}

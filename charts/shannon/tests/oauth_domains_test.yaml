@@ -1,0 +1,12 @@
+suite: the email domains Open WebUI admits, from the tenants
+templates:
+  - oauth-domains.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: admits the host's domain and every tenant's
+    asserts:
+      - equal:
+          path: data.OAUTH_ALLOWED_DOMAINS
+          value: host.example,acme.example

@@ -1,0 +1,14 @@
+code: shannon
+host: shannon.example.ai
+labels:
+  example.net/part: upstream
+egressLabel: example.net/egress
+name: ada
+email: ada@example.io
+github: ada-gh
+images:
+  terminal: ghcr.io/example/open-terminal:1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  githubProxy: ghcr.io/example/github-proxy:1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  curlJq: ghcr.io/example/curl-jq:1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+apiKeyKey: shannon-api-key
+info: Installed tools, for the system prompt

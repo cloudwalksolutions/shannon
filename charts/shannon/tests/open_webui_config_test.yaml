@@ -1,0 +1,239 @@
+suite: Open WebUI settings that only an API call can change
+templates:
+  - open-webui-config.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: converges the app's own Open WebUI
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: BASE_URL
+            value: http://shannon-open-webui
+
+  - it: orders the picker as the app's model, its projects by name, then the bare models
+    set:
+      resources.openWebui.baseModels: [qwen3-14b-1m]
+      resources.knowledge.projects.list:
+        - {key: GLOBEX, name: Globex, repos: []}
+        - {key: ACME, name: Acme, repos: []}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["defaults.json"]
+          pattern: '"MODEL_ORDER_LIST":\["shannon","acme","globex","qwen3-14b-1m"\]'
+
+  - it: gives Shannon every tenant's GitHub connection, so a new tenant's org needs no edit here
+    set:
+      resources.toolServers.github.proxyUrl: http://shannon-github-proxy:8080
+      resources.openWebui.model.meta.toolIds: ["server:mcp:atlassian"]
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"shannon","meta":\{"toolIds":\["server:mcp:atlassian","server:mcp:github-acme-inc","server:mcp:github-hostorg"\]\}'
+
+  - it: keeps a project no tenant owns to the host
+    set:
+      resources.knowledge.projects.list:
+        - key: OPS
+          name: Ops
+          repos: []
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\}\],"base_model_id":"qwen3-14b-1m","id":"ops"'
+
+  - it: shares a project several of a tenant's apps track with that tenant once
+    set:
+      tenants:
+        - name: acme
+          github: acme-inc
+          emailDomain: acme.example
+          apps:
+            acme:
+              jira: ACME
+            dinghy:
+              jira: ACME
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\},\{"permission":"read","principal_id":"@@group:acme.example@@","principal_type":"group"\}\],"base_model_id":"qwen3-14b-1m","id":"acme"'
+
+  - it: shares a project's model with its tenant and the host, and no one else
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\},\{"permission":"read","principal_id":"@@group:acme.example@@","principal_type":"group"\}\],"base_model_id":"qwen3-14b-1m","id":"acme"'
+
+  - it: sends background tasks to the model the app names, with its parameters
+    set:
+      resources.openWebui.tasks:
+        TASK_MODEL_EXTERNAL: gpt-oss-120b
+        TASK_MODEL_PARAMS: {reasoning_effort: low}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["tasks.json"]
+          value: '{"TASK_MODEL_EXTERNAL":"gpt-oss-120b","TASK_MODEL_PARAMS":{"reasoning_effort":"low"}}'
+
+  - it: sends the app's chat settings, such as compaction, to Open WebUI's chat config
+    set:
+      resources.openWebui.chatConfig:
+        ENABLE_CONTEXT_COMPACTION: true
+        CONTEXT_COMPACTION_TOKEN_THRESHOLD: 200000
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["chat.json"]
+          value: '{"CONTEXT_COMPACTION_TOKEN_THRESHOLD":200000,"ENABLE_CONTEXT_COMPACTION":true}'
+
+  - it: caps every tool result at the app's limit, so one grep cannot fill a chat
+    set:
+      resources.openWebui.adminConfig:
+        TOOL_OUTPUT_MAX_CHARS: 40000
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["admin.json"]
+          value: '{"TOOL_OUTPUT_MAX_CHARS":40000}'
+
+  - it: turns web search on for each bare model, with no knowledge
+    set:
+      resources.openWebui.baseModels: [qwen3-14b-1m]
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"\*","principal_type":"user"\}\],"base_model_id":null,"id":"qwen3-14b-1m","meta":\{"defaultFeatureIds":\["web_search"\],"knowledge":\[\]\},"name":"qwen3-14b-1m","params":\{\}\}'
+
+  - it: gives each project a model named for it, on Shannon's base model
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"base_model_id":"qwen3-14b-1m","id":"acme",.*"name":"Acme"'
+
+  - it: gives a project model its own base and the shared ones, by name
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"acme","meta":\{.*"knowledge":\["Acme","Confluence — Hostco Solutions"\]'
+
+  - it: tells each project model which project it serves
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"params":\{"system":"You help the Acme team; its Jira project is ACME\."\}'
+
+  - it: gives a project model Atlassian and GitHub for each org its repos live in
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"toolIds":\["server:mcp:atlassian","server:mcp:github-acme-inc"\]'
+
+  - it: gives every project model the shared project settings
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"acme","meta":\{"defaultFeatureIds":\["web_search"\]'
+
+  - it: shares every declared slash command with everyone
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["prompts.json"]
+          value: '[{"access_grants":[{"permission":"read","principal_id":"*","principal_type":"user"}],"command":"groom","content":"Groom {{issue}}","name":"Groom a story"}]'
+
+  - it: refuses a command Open WebUI would reject
+    set:
+      resources.openWebui.prompts:
+        - command: sprint plan
+          name: Plan a sprint
+          content: Plan
+    asserts:
+      - failedTemplate:
+          errorMessage: 'prompt command "sprint plan" may only hold letters, digits and hyphens'
+
+  - it: sends a hidden image connection switched off, so a stopped ComfyUI never fails the sync
+    set:
+      resources.openWebui.images:
+        enabled: false
+        keyKey: comfyui-api-key
+        defaultModel: comfyui:model.safetensors
+        connection: {id: comfyui, name: ComfyUI, type: comfyui, url: https://comfyui.example, config: {workflow: {}, nodes: []}}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"ENABLE_IMAGE_GENERATION":false'
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"IMAGE_GENERATION_DEFAULT_MODEL":""'
+      - matchRegex:
+          path: data["images.json"]
+          pattern: '"config":\{.*"enable":false'
+
+  - it: refuses an image node type YAML read as a boolean, which Open WebUI would store as blank
+    set:
+      resources.openWebui.images:
+        enabled: true
+        keyKey: comfyui-api-key
+        defaultModel: comfyui:model.safetensors
+        connection: {id: comfyui, name: ComfyUI, type: comfyui, url: https://comfyui.example, config: {workflow: {}, nodes: [{type: false, key: batch_size, node_ids: ["7"]}]}}
+    asserts:
+      - failedTemplate:
+          errorMessage: 'image node batch_size has type false; quote it, as in type: "n"'
+
+  - it: converges after every sync, because the env vars only ever seed
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostSync

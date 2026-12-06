@@ -1,0 +1,5 @@
+apiVersion: v2
+name: shannon
+description: What Shannon runs beside Open WebUI, fed every fact as a value
+type: application
+version: 0.1.0

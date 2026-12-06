@@ -1,0 +1,20 @@
+{{- $hooks := dict -}}
+{{- if .Values.resources.toolServers }}
+{{- $_ := set $hooks "tool-servers" (include (print $.Template.BasePath "/tool-servers.yaml") . | sha256sum) }}
+{{- end }}
+{{- if .Values.resources.terminals }}
+{{- $_ := set $hooks "terminals" (include (print $.Template.BasePath "/terminals.yaml") . | sha256sum) }}
+{{- end }}
+{{- if .Values.resources.openWebui }}
+{{- $_ := set $hooks "open-webui-config" (include (print $.Template.BasePath "/open-webui-config.yaml") . | sha256sum) }}
+{{- end }}
+{{- if $hooks -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.code }}-hooks
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+data:
+{{ toYaml $hooks | indent 2 }}
+{{- end }}

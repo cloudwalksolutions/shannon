@@ -1,0 +1,144 @@
+{{- $ts := .Values.resources.toolServers -}}
+{{- if $ts -}}
+{{- $code := required "code is required" .Values.code -}}
+{{- $base := include "shannon.openWebuiUrl" . -}}
+{{- $maxSpecChars := required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
+{{- $declared := $ts.connections | default list -}}
+{{- with $ts.github }}
+{{- range $org := include "shannon.githubOrgs" $ | fromJsonArray }}
+{{- $declared = append $declared (dict
+      "url" (required "toolServers.github.proxyUrl is required" $.Values.resources.toolServers.github.proxyUrl)
+      "path" (printf "/%s/mcp" $org)
+      "type" "mcp"
+      "auth_type" "none"
+      "org" $org
+      "info" (dict "id" (printf "github-%s" $org) "name" (printf "GitHub — %s" $org) "description" (printf "Code, pull requests, CI and alerts in %s" $org))) }}
+{{- end }}
+{{- end }}
+{{- $conns := list -}}
+{{- range $declared }}
+{{- if or (not .url) (not .path) }}
+{{- fail "every tool server connection needs a url and a path" }}
+{{- end }}
+{{- if and (eq .type "mcp") (not (.info | default dict).id) }}
+{{- fail (printf "MCP connection %s needs info.id — its tool id is server:mcp:<info.id>" .url) }}
+{{- end }}
+{{- $grants := include "shannon.everyone" $ -}}
+{{- if not .everyone }}
+{{- $domains := ternary (list (include "shannon.orgDomain" (dict "root" $ "org" .org))) list (hasKey . "org") -}}
+{{- $grants = include "shannon.groupGrants" (dict "root" $ "domains" $domains) -}}
+{{- end }}
+{{- $config := dict "enable" true "access_grants" ($grants | fromJsonArray) }}
+{{- $mcp := eq .type "mcp" }}
+{{- $conns = append $conns (dict
+      "url" (ternary (print .url .path) .url $mcp)
+      "path" (ternary "" .path $mcp)
+      "type" (.type | default "openapi")
+      "auth_type" .auth_type
+      "key" .key
+      "config" (merge (.config | default dict) $config)
+      "info" (.info | default dict)) }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $code }}-tool-servers
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  connections.json: |
+{{ toPrettyJson (dict "TOOL_SERVER_CONNECTIONS" $conns) | indent 4 }}
+  groups.json: {{ include "shannon.groups" . | quote }}
+  groups.sh: |
+{{ .Files.Get "files/groups.sh" | indent 4 }}
+  open-webui.sh: |
+{{ .Files.Get "files/open-webui.sh" | indent 4 }}
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $code }}-tool-servers
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: converge
+          image: {{ include "shannon.curlJqImage" . }}
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ include "shannon.openWebuiKeyKey" $ }}
+            - name: BASE_URL
+              value: {{ $base }}
+            {{- range $env, $key := $ts.secretEnv }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}
+                  key: {{ $key }}
+            {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              set -eu -o pipefail
+              . /etc/connections/open-webui.sh
+              cp /etc/connections/connections.json /tmp/connections.json
+              substitute_secrets /tmp/connections.json {{ keys ($ts.secretEnv | default dict) | sortAlpha | join " " }}
+              wait_for_open_webui
+              sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
+              mv /tmp/granted.json /tmp/connections.json
+              api /configs/tool_servers >/tmp/existing.json
+              jq -c '.TOOL_SERVER_CONNECTIONS[]' /tmp/connections.json | while read -r c; do
+                if [ "$(printf '%s' "$c" | jq -r .auth_type)" = oauth_2.1 ]; then
+                  id=$(printf '%s' "$c" | jq -r .info.id)
+                  blob=$(jq -r --arg id "$id" '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id) | .info.oauth_client_info // empty' /tmp/existing.json)
+                  if [ -z "$blob" ]; then
+                    blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: .info.id}' \
+                      | api "/configs/oauth/clients/register?type=mcp" -X POST --data @- | jq -er .oauth_client_info)
+                  fi
+                  c=$(printf '%s' "$c" | jq --arg b "$blob" '.info.oauth_client_info = $b')
+                fi
+                printf '%s\n' "$c"
+              done | jq -s '{TOOL_SERVER_CONNECTIONS: .}' >/tmp/upsert.json
+              api /configs/tool_servers -X POST --data @/tmp/upsert.json >/dev/null
+              api /configs/tool_servers | jq -e --slurpfile want /tmp/upsert.json '
+                  def grants: map({principal_type, principal_id, permission}) | sort;
+                  . as $have | $want[0].TOOL_SERVER_CONNECTIONS | all(. as $w |
+                    [$have.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $w.info.id) | .config.access_grants | grants]
+                    == [$w.config.access_grants | grants])' >/dev/null \
+                || { echo "a connection's grants did not take"; exit 1; }
+              jq -c '.TOOL_SERVER_CONNECTIONS[] | select(.type == "mcp" and .auth_type != "oauth_2.1")' /tmp/upsert.json | while read -r c; do
+                url=$(printf '%s' "$c" | jq -r .url)
+                size=$(printf '%s' "$c" | api /configs/tool_servers/verify -X POST --data @- | jq '.specs | tojson | length') \
+                  || { echo "Open WebUI cannot connect to $url"; exit 1; }
+                [ "$size" -le {{ $maxSpecChars }} ] \
+                  || { echo "$url sends $size chars of tool schemas with every request, over {{ $maxSpecChars }}"; exit 1; }
+              done
+              for id in $(jq -r '.TOOL_SERVER_CONNECTIONS[] | select(.auth_type == "oauth_2.1") | .info.id' /tmp/upsert.json); do
+                code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_KEY" "$BASE_URL/oauth/clients/mcp:$id/authorize")
+                case "$code" in 3*) ;; *) echo "mcp:$id has no OAuth client (authorize returned $code)"; exit 1 ;; esac
+              done
+              echo converged
+          volumeMounts:
+            - name: connections
+              mountPath: /etc/connections
+      volumes:
+        - name: connections
+          configMap:
+            name: {{ $code }}-tool-servers
+{{- end }}
