@@ -23,13 +23,20 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
 
-      <section className={styles.hero}>
-        <div className={styles.heroInner}>
+      <div className={styles.page}>
+        <section className={styles.hero}>
           <p className={styles.eyebrow}>Open source · Self-hosted · Sovereign</p>
           <h1 className={styles.title}>
-            Your team&rsquo;s AI, <span className={styles.dim}>running on hardware you own.</span>
+            Your own AI,
+            <br />
+            <span className={styles.dim}>running on hardware you own,</span>
+            <br />
+            <span className={styles.soft}>if you want.</span>
           </h1>
-          <p className={styles.lead}>{site.features.join(" · ")}</p>
+          <p className={styles.lead}>
+            For anyone who wants to own their AI: one person, a team or a whole business. It chats on your own model,
+            searches the web, runs code and draws, all inside your network.
+          </p>
           <div className={styles.actions}>
             <a className={styles.primary} href={site.guide}>
               Install guide
@@ -38,41 +45,35 @@ export default function Home() {
               View on GitHub
             </a>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className={styles.section} aria-labelledby="components">
-        <div className={styles.inner}>
+        <section className={styles.components} aria-labelledby="components">
           <h2 id="components" className={styles.eyebrow}>
-            Four components, each one works alone
+            Each one works alone
           </h2>
-          <ol className={styles.components}>
-            {site.components.map((component, index) => (
+          <ul className={styles.list}>
+            {site.components.map((component) => (
               <li key={component.name} className={styles.component}>
                 <div className={styles.head}>
-                  <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
                   <h3 className={styles.name}>{component.name}</h3>
-                  <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
-                    <GitHub size={16} />
-                  </a>
+                  <p className={styles.line}>{component.line}</p>
+                  <span className={styles.corner}>
+                    {component.app && (
+                      <a href={component.app.url} className={styles.app} aria-label={component.app.label}>
+                        {component.app.name}
+                      </a>
+                    )}
+                    <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
+                      <GitHub size={16} />
+                    </a>
+                  </span>
                 </div>
-                <p className={styles.line}>{component.line}</p>
                 <Command text={component.command} input={component.input} />
               </li>
             ))}
-          </ol>
-          <div className={styles.tars}>
-            <div className={styles.head}>
-              <h3 className={styles.name}>{site.tars.name}</h3>
-              <a href={site.tars.repo} className={styles.icon} aria-label={`${site.tars.name} on GitHub`}>
-                <GitHub size={16} />
-              </a>
-              <p className={styles.line}>{site.tars.line}</p>
-            </div>
-            <Command text={site.tars.command} />
-          </div>
-        </div>
-      </section>
+          </ul>
+        </section>
+      </div>
     </>
   );
 }

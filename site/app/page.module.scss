@@ -1,54 +1,65 @@
 @use '../styles/variables' as *;
 @use '../styles/mixins' as *;
 
-.hero {
-  background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
-  padding: $spacing-xl 0;
+.page {
+  @include container;
+  margin-top: auto;
+  margin-bottom: auto;
+  display: grid;
+  gap: $spacing-3xl;
+  padding-top: $spacing-3xl;
+  padding-bottom: $spacing-3xl;
+  background: radial-gradient(ellipse 60% 50% at 25% 30%, $accent-glow, transparent 70%);
+
+  @include lg-up {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    align-items: center;
+    gap: $spacing-4xl;
+    padding-top: $spacing-md;
+    padding-bottom: $spacing-lg;
+  }
 }
 
-.heroInner {
-  @include container;
+.hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 56rem;
   text-align: center;
+
+  @include lg-up {
+    align-items: flex-start;
+    text-align: left;
+  }
 }
 
 .eyebrow {
   @include eyebrow;
-  margin-bottom: $spacing-sm;
+  margin-bottom: $spacing-md;
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: $font-weight-semibold;
-  line-height: 1.15;
-  letter-spacing: $letter-spacing-heading;
-  color: $text-heading;
-
-  @include lg-up {
-    font-size: 2.5rem;
-  }
+  @include heading-1;
 }
 
 .dim {
   color: $text-secondary;
 }
 
+.soft {
+  color: $text-muted;
+}
+
 .lead {
-  margin-top: $spacing-md;
-  color: $text-secondary;
-  font-size: $font-size-sm;
-  line-height: 1.65;
+  @include body-lg;
+  max-width: 34rem;
+  margin-top: $spacing-lg;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: $spacing-md;
-  margin-top: $spacing-lg;
+  margin-top: $spacing-xl;
 }
 
 .primary {
@@ -59,55 +70,59 @@
   @include button-secondary;
 }
 
-.section {
-  @include section;
-}
-
-.inner {
-  @include container;
-}
-
-.components {
-  display: grid;
-  gap: $spacing-md $spacing-xl;
-  margin: $spacing-md 0 0;
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
   padding: 0;
   list-style: none;
-
-  @include lg-up {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .component {
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
+  gap: $spacing-xs;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-lg;
+  transition:
+    transform $transition-fast,
+    background-color $transition-fast;
+
+  &:hover,
+  &:focus-within {
+    background: $accent-wash;
+    transform: scale(1.02);
+  }
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: $spacing-sm;
-}
-
-.number {
-  color: $text-muted;
-  font-family: $font-family-mono;
-  font-size: $font-size-xs;
+  align-items: baseline;
+  gap: $spacing-sm $spacing-md;
 }
 
 .name {
   color: $text-heading;
   font-family: $font-family-mono;
-  font-size: $font-size-base;
+  font-size: $font-size-xl;
   font-weight: $font-weight-semibold;
 }
 
+.corner {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: $spacing-md;
+  margin-left: auto;
+  margin-right: $spacing-md;
+}
+
+.app,
 .icon {
   display: inline-flex;
   color: $text-muted;
+  text-decoration: none;
   transition: color $transition-fast;
 
   &:hover {
@@ -115,21 +130,15 @@
   }
 }
 
+.app {
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+  letter-spacing: $letter-spacing-label;
+  text-transform: uppercase;
+}
+
 .line {
   color: $text-secondary;
   font-size: $font-size-sm;
   line-height: 1.6;
-}
-
-.tars {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-  margin-top: $spacing-md;
-  padding-top: $spacing-md;
-  border-top: 1px solid $rule;
-
-  .line {
-    margin-left: $spacing-sm;
-  }
 }
