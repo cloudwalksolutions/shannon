@@ -7,6 +7,7 @@ export const site = {
   repo: "https://github.com/cloudwalksolutions/shannon",
   guide: "/docs/install/",
   company: { name: "CloudWalk Solutions", url: "https://cloudwalksolutions.com" },
+  namesake: "https://www.britannica.com/biography/Claude-Shannon",
   components: [
     {
       name: "shannon",
