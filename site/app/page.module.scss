@@ -3,29 +3,48 @@
 
 .hero {
   background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
-  padding: $spacing-4xl 0;
-
-  @include lg-up {
-    padding: 7rem 0 6rem;
-  }
+  padding: $spacing-lg 0;
 }
 
 .heroInner {
   @include container;
+  display: grid;
+  gap: $spacing-xl;
+
+  @include lg-up {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    align-items: center;
+    gap: $spacing-3xl;
+  }
+}
+
+.pitch {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  max-width: 56rem;
-  text-align: center;
+  align-items: flex-start;
+}
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
 }
 
 .eyebrow {
   @include eyebrow;
-  margin-bottom: $spacing-md;
+  margin-bottom: $spacing-sm;
 }
 
 .title {
-  @include heading-1;
+  font-size: 2.25rem;
+  font-weight: $font-weight-semibold;
+  line-height: 1.1;
+  letter-spacing: $letter-spacing-heading;
+  color: $text-heading;
+
+  @include lg-up {
+    font-size: 2.25rem;
+  }
 }
 
 .dim {
@@ -34,22 +53,16 @@
 
 .lead {
   @include body-lg;
-  max-width: 40rem;
-  margin-top: $spacing-lg;
-}
-
-.install {
-  width: 100%;
-  max-width: 46rem;
-  margin-top: $spacing-2xl;
+  font-size: $font-size-base;
+  max-width: 34rem;
+  margin-top: $spacing-md;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: $spacing-md;
-  margin-top: $spacing-xl;
+  margin-top: $spacing-lg;
 }
 
 .primary {
@@ -68,65 +81,114 @@
   @include container;
 }
 
-.narrow {
-  @include container;
-  max-width: 46rem;
-  text-align: center;
-}
-
 .heading {
-  @include heading-2;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-semibold;
+  line-height: 1.2;
+  letter-spacing: $letter-spacing-heading;
+  color: $text-heading;
 }
 
-.grid,
-.steps {
-  display: grid;
-  gap: $spacing-md;
-  margin: $spacing-2xl 0 0;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
 
-  @include md-up {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.chip {
+  padding: $spacing-xs $spacing-md;
+  border: 1px solid $rule-strong;
+  border-radius: 999px;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+.tools {
+  display: grid;
+  gap: $spacing-sm;
+  margin: $spacing-md 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool {
+  @include card;
+  display: grid;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
 
   @include lg-up {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 32rem);
+    align-items: center;
+    gap: $spacing-md;
   }
 }
 
-.card {
-  @include card;
-  padding: $spacing-lg;
+.toolHead {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
 }
 
-.cardTitle {
+.toolTitle {
   color: $text-heading;
-  font-size: $font-size-lg;
+  font-family: $font-family-mono;
+  font-size: $font-size-base;
   font-weight: $font-weight-semibold;
 }
 
-.cardBody {
-  margin-top: $spacing-sm;
+.icon {
+  display: inline-flex;
   color: $text-secondary;
-  line-height: 1.65;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: $text-heading;
+  }
 }
 
-.step {
-  margin-bottom: $spacing-md;
-  color: $text-muted;
-  font-family: $font-family-mono;
+.toolBody {
+  color: $text-secondary;
   font-size: $font-size-sm;
+  line-height: 1.6;
 }
 
-.prose {
-  @include body-lg;
-  margin-top: $spacing-lg;
+.note {
+  margin-top: $spacing-xs;
+  color: $text-muted;
+  font-size: $font-size-sm;
+  line-height: 1.6;
 }
 
 .cta {
-  @include section;
+  border-top: 1px solid $rule;
+  padding: $spacing-md 0;
   background:
     radial-gradient(ellipse 80% 60% at 50% 100%, $accent-glow, transparent 70%),
     $background-band;
+
+  .heading {
+    font-size: $font-size-xl;
+  }
+
+  .actions {
+    margin-top: 0;
+  }
+}
+
+.ctaInner {
+  @include container;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+
+  @include md-up {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
