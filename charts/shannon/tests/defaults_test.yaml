@@ -220,6 +220,16 @@ tests:
           path: data["models.json"]
           pattern: '"base_model_id":"@@first-model@@","id":"shannon"'
 
+  - it: tells the Shannon model whom it is named after
+    template: open-webui-config.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"shannon".*"params":\{"system":"You are Shannon, named after Claude Shannon, the American mathematician and electrical engineer whose 1948 paper \\"A Mathematical Theory of Communication\\" founded information theory and introduced the bit\."\}'
+
   - it: leaves a new account waiting for the admin, since nothing else stands in front of sign-up
     template: open-webui-config.yaml
     documentSelector:

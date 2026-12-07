@@ -71,6 +71,7 @@ openWebui:
     id: shannon
     base_model_id: qwen3-14b-1m
     name: Shannon
+    params: null
   projectKnowledge: [Confluence — Hostco Solutions]
   projectToolIds: ["server:mcp:atlassian"]
   projectMeta:
