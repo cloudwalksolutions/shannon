@@ -56,10 +56,10 @@ export default function Home() {
               <li key={component.name} className={styles.component}>
                 <div className={styles.head}>
                   <h3 className={styles.name}>{component.name}</h3>
+                  <p className={styles.line}>{component.line}</p>
                   <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
                     <GitHub size={16} />
                   </a>
-                  <p className={styles.line}>{component.line}</p>
                 </div>
                 <Command text={component.command} input={component.input} />
               </li>

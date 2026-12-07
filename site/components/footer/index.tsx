@@ -11,7 +11,11 @@ export function Footer() {
         <div className={styles.about}>
           <Mark />
           <p className={styles.line}>
-            Built by <a href={site.company.url}>{site.company.name}</a>. After <a href={site.namesake}>Claude Shannon</a>,
+            Built by <a href={site.company.url}>{site.company.name}</a>. After{" "}
+            <a href={site.namesake} target="_blank" rel="noopener noreferrer">
+              Claude Shannon
+            </a>
+            ,
             1948. Apache 2.0.
           </p>
         </div>

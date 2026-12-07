@@ -112,6 +112,8 @@
 .icon {
   display: inline-flex;
   align-self: center;
+  margin-left: auto;
+  margin-right: $spacing-md;
   color: $text-muted;
   transition: color $transition-fast;
 
