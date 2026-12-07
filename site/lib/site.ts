@@ -3,7 +3,7 @@ export const site = {
   url: "https://shannon.money",
   tagline: "Your own AI, running on hardware you own, if you want.",
   description:
-    "Shannon is an open-source AI assistant your team installs on its own hardware: chat on your own model, web search, a terminal that runs code and image generation, with one Helm command. From CloudWalk Solutions.",
+    "Shannon is an open-source AI assistant for anyone who wants to own their AI, one person, a team or a business: chat on your own model, web search, a terminal that runs code and image generation, on hardware you own, with one Helm command. From CloudWalk Solutions.",
   repo: "https://github.com/cloudwalksolutions/shannon",
   guide: "/docs/install/",
   company: { name: "CloudWalk Solutions", url: "https://cloudwalksolutions.com" },

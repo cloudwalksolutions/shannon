@@ -34,8 +34,8 @@ export default function Home() {
             <span className={styles.soft}>if you want.</span>
           </h1>
           <p className={styles.lead}>
-            An assistant your whole team shares: it chats on your own model, searches the web, runs code and draws,
-            all inside your network.
+            For anyone who wants to own their AI: one person, a team or a whole business. It chats on your own model,
+            searches the web, runs code and draws, all inside your network.
           </p>
           <div className={styles.actions}>
             <a className={styles.primary} href={site.guide}>
