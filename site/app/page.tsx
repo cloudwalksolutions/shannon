@@ -57,9 +57,16 @@ export default function Home() {
                 <div className={styles.head}>
                   <h3 className={styles.name}>{component.name}</h3>
                   <p className={styles.line}>{component.line}</p>
-                  <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
-                    <GitHub size={16} />
-                  </a>
+                  <span className={styles.corner}>
+                    {component.app && (
+                      <a href={component.app.url} className={styles.app} aria-label={component.app.label}>
+                        {component.app.name}
+                      </a>
+                    )}
+                    <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
+                      <GitHub size={16} />
+                    </a>
+                  </span>
                 </div>
                 <Command text={component.command} input={component.input} />
               </li>

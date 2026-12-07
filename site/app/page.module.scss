@@ -109,17 +109,32 @@
   font-weight: $font-weight-semibold;
 }
 
-.icon {
+.corner {
   display: inline-flex;
+  align-items: center;
   align-self: center;
+  gap: $spacing-md;
   margin-left: auto;
   margin-right: $spacing-md;
+}
+
+.app,
+.icon {
+  display: inline-flex;
   color: $text-muted;
+  text-decoration: none;
   transition: color $transition-fast;
 
   &:hover {
     color: $text-heading;
   }
+}
+
+.app {
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+  letter-spacing: $letter-spacing-label;
+  text-transform: uppercase;
 }
 
 .line {

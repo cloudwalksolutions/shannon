@@ -16,6 +16,7 @@ export const site = {
       command:
         "helm install shannon \\\n  oci://ghcr.io/cloudwalksolutions/charts/shannon \\\n  --set open-webui.openaiBaseApiUrl=",
       input: { placeholder: "https://your-llm-server/v1", label: "Your model server's URL" },
+      app: { name: "Tether", url: "https://docs.openwebui.com/ecosystem/tether", label: "Tether, the desktop app" },
       repo: "https://github.com/cloudwalksolutions/shannon",
     },
     {
