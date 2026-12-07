@@ -4,6 +4,9 @@ on:
     tags:
       - 'v*'
   pull_request:
+    paths:
+      - charts/**
+      - .github/workflows/charts-release.yaml
     branches:
       - main
 
