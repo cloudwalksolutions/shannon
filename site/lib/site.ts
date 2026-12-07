@@ -20,7 +20,7 @@ export const site = {
     },
     {
       name: "shannon-cli",
-      line: "You really want your own AI.",
+      line: "You really want your own AI. And you know what bash is.",
       command: "curl -fsSL https://cloudwalksolutions.dev/shannon | sh",
       repo: "https://github.com/cloudwalksolutions/shannon-cli",
     },
