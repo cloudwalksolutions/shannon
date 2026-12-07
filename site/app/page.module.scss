@@ -3,7 +3,11 @@
 
 .hero {
   background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
-  padding: $spacing-xl 0;
+  padding: $spacing-4xl 0;
+
+  @include lg-up {
+    padding: 5rem 0;
+  }
 }
 
 .heroInner {
@@ -17,19 +21,11 @@
 
 .eyebrow {
   @include eyebrow;
-  margin-bottom: $spacing-sm;
+  margin-bottom: $spacing-md;
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: $font-weight-semibold;
-  line-height: 1.15;
-  letter-spacing: $letter-spacing-heading;
-  color: $text-heading;
-
-  @include lg-up {
-    font-size: 2.5rem;
-  }
+  @include heading-1;
 }
 
 .dim {
@@ -37,10 +33,9 @@
 }
 
 .lead {
-  margin-top: $spacing-md;
-  color: $text-secondary;
-  font-size: $font-size-sm;
-  line-height: 1.65;
+  @include body-lg;
+  max-width: 40rem;
+  margin-top: $spacing-lg;
 }
 
 .actions {
@@ -48,7 +43,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: $spacing-md;
-  margin-top: $spacing-lg;
+  margin-top: $spacing-xl;
 }
 
 .primary {
@@ -60,7 +55,8 @@
 }
 
 .section {
-  @include section;
+  border-top: 1px solid $rule;
+  padding: $spacing-3xl 0;
 }
 
 .inner {
@@ -68,28 +64,29 @@
 }
 
 .components {
-  display: grid;
-  gap: $spacing-md $spacing-xl;
-  margin: $spacing-md 0 0;
+  margin: 0 0 $spacing-3xl;
   padding: 0;
   list-style: none;
-
-  @include lg-up {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .component {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
+  padding: $spacing-lg 0;
+  border-top: 1px solid $rule;
+
+  &:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: $spacing-sm;
+  align-items: baseline;
+  gap: $spacing-sm $spacing-md;
 }
 
 .number {
@@ -101,12 +98,13 @@
 .name {
   color: $text-heading;
   font-family: $font-family-mono;
-  font-size: $font-size-base;
+  font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
 }
 
 .icon {
   display: inline-flex;
+  align-self: center;
   color: $text-muted;
   transition: color $transition-fast;
 
@@ -117,19 +115,5 @@
 
 .line {
   color: $text-secondary;
-  font-size: $font-size-sm;
   line-height: 1.6;
-}
-
-.tars {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-  margin-top: $spacing-md;
-  padding-top: $spacing-md;
-  border-top: 1px solid $rule;
-
-  .line {
-    margin-left: $spacing-sm;
-  }
 }

@@ -7,14 +7,6 @@ export const site = {
   repo: "https://github.com/cloudwalksolutions/shannon",
   guide: "/docs/install/",
   company: { name: "CloudWalk Solutions", url: "https://cloudwalksolutions.com" },
-  features: [
-    "Chat on your own model",
-    "Web search",
-    "A terminal that runs code",
-    "Image generation",
-    "GitHub as yourself",
-    "Knowledge bases",
-  ],
   components: [
     {
       name: "llm-server",

@@ -27,9 +27,14 @@ export default function Home() {
         <div className={styles.heroInner}>
           <p className={styles.eyebrow}>Open source · Self-hosted · Sovereign</p>
           <h1 className={styles.title}>
-            Your team&rsquo;s AI, <span className={styles.dim}>running on hardware you own.</span>
+            Your team&rsquo;s AI,
+            <br />
+            <span className={styles.dim}>running on hardware you own.</span>
           </h1>
-          <p className={styles.lead}>{site.features.join(" · ")}</p>
+          <p className={styles.lead}>
+            An assistant your whole team shares: it chats on your own model, searches the web, runs code and draws,
+            all inside your network.
+          </p>
           <div className={styles.actions}>
             <a className={styles.primary} href={site.guide}>
               Install guide
@@ -55,13 +60,14 @@ export default function Home() {
                   <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
                     <GitHub size={16} />
                   </a>
+                  <p className={styles.line}>{component.line}</p>
                 </div>
-                <p className={styles.line}>{component.line}</p>
                 <Command text={component.command} input={component.input} />
               </li>
             ))}
           </ol>
-          <div className={styles.tars}>
+          <p className={styles.eyebrow}>On your machine</p>
+          <div className={styles.component}>
             <div className={styles.head}>
               <h3 className={styles.name}>{site.tars.name}</h3>
               <a href={site.tars.repo} className={styles.icon} aria-label={`${site.tars.name} on GitHub`}>
