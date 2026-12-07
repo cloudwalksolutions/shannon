@@ -6,6 +6,7 @@ export const site = {
     "Shannon is an open-source AI assistant for anyone who wants to own their AI, one person, a team or a business: chat on your own model, web search, a terminal that runs code and image generation, on hardware you own, with one Helm command. From CloudWalk Solutions.",
   repo: "https://github.com/cloudwalksolutions/shannon",
   guide: "/docs/install/",
+  credits: "/docs/credits/",
   company: { name: "CloudWalk Solutions", url: "https://cloudwalksolutions.com" },
   namesake: "https://www.britannica.com/biography/Claude-Shannon",
   components: [
@@ -19,7 +20,7 @@ export const site = {
     },
     {
       name: "shannon-cli",
-      line: "You haven't given up on humans owning code yet!",
+      line: "You really want your own AI.",
       command: "curl -fsSL https://cloudwalksolutions.dev/shannon | sh",
       repo: "https://github.com/cloudwalksolutions/shannon-cli",
     },

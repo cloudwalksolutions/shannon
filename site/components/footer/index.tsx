@@ -26,6 +26,7 @@ export function Footer() {
               {entry.name}
             </a>
           ))}
+          <a href={site.credits}>Credits</a>
           <a href={`${site.repo}/blob/main/LICENSE`}>License</a>
           <a href={site.repo} className={styles.icon} aria-label="Shannon on GitHub">
             <GitHub />
