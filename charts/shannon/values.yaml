@@ -53,6 +53,8 @@ openWebui:
   model:
     id: shannon
     name: Shannon
+    params:
+      system: You are Shannon, named after Claude Shannon, the American mathematician and electrical engineer whose 1948 paper "A Mathematical Theory of Communication" founded information theory and introduced the bit.
   webSearch: {}
   defaults:
     DEFAULT_MODELS: shannon
