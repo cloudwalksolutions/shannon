@@ -6,9 +6,8 @@ order: 4
 
 # Credits
 
-Shannon is a thin layer over other people's work. Every piece below is open source, and each
-of ours is a setup of theirs: the settings, the glue and the install, so that they run together on
-hardware you own. Thank you to everyone who builds and maintains them.
+Shannon and the tools around it leverage other open-source projects. These are the ones each of
+ours runs on, with thanks to everyone who builds and maintains them.
 
 ## shannon
 
