@@ -3,6 +3,8 @@
 
 .page {
   @include container;
+  margin-top: auto;
+  margin-bottom: auto;
   display: grid;
   gap: $spacing-3xl;
   padding-top: $spacing-3xl;

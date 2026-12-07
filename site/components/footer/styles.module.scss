@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
-  padding-top: $spacing-md;
-  padding-bottom: $spacing-md;
+  padding-top: $spacing-xl;
+  padding-bottom: $spacing-xl;
 
   @include md-up {
     flex-direction: row;
@@ -30,7 +30,6 @@
 
 .line {
   color: $text-muted;
-  font-size: $font-size-sm;
 
   a {
     color: $text-secondary;
@@ -50,7 +49,6 @@
 
   a {
     color: $text-secondary;
-    font-size: $font-size-sm;
     text-decoration: none;
 
     &:hover {
