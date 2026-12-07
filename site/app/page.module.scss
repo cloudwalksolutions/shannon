@@ -3,11 +3,7 @@
 
 .hero {
   background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
-  padding: $spacing-4xl 0;
-
-  @include lg-up {
-    padding: 7rem 0 6rem;
-  }
+  padding: $spacing-xl 0;
 }
 
 .heroInner {
@@ -21,11 +17,19 @@
 
 .eyebrow {
   @include eyebrow;
-  margin-bottom: $spacing-md;
+  margin-bottom: $spacing-sm;
 }
 
 .title {
-  @include heading-1;
+  font-size: 2rem;
+  font-weight: $font-weight-semibold;
+  line-height: 1.15;
+  letter-spacing: $letter-spacing-heading;
+  color: $text-heading;
+
+  @include lg-up {
+    font-size: 2.5rem;
+  }
 }
 
 .dim {
@@ -33,15 +37,10 @@
 }
 
 .lead {
-  @include body-lg;
-  max-width: 40rem;
-  margin-top: $spacing-lg;
-}
-
-.install {
-  width: 100%;
-  max-width: 46rem;
-  margin-top: $spacing-2xl;
+  margin-top: $spacing-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  line-height: 1.65;
 }
 
 .actions {
@@ -49,7 +48,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: $spacing-md;
-  margin-top: $spacing-xl;
+  margin-top: $spacing-lg;
 }
 
 .primary {
@@ -68,65 +67,69 @@
   @include container;
 }
 
-.narrow {
-  @include container;
-  max-width: 46rem;
-  text-align: center;
-}
-
-.heading {
-  @include heading-2;
-}
-
-.grid,
-.steps {
+.components {
   display: grid;
-  gap: $spacing-md;
-  margin: $spacing-2xl 0 0;
+  gap: $spacing-md $spacing-xl;
+  margin: $spacing-md 0 0;
   padding: 0;
   list-style: none;
 
-  @include md-up {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   @include lg-up {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.card {
-  @include card;
-  padding: $spacing-lg;
+.component {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
 }
 
-.cardTitle {
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.number {
+  color: $text-muted;
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+}
+
+.name {
   color: $text-heading;
-  font-size: $font-size-lg;
+  font-family: $font-family-mono;
+  font-size: $font-size-base;
   font-weight: $font-weight-semibold;
 }
 
-.cardBody {
-  margin-top: $spacing-sm;
-  color: $text-secondary;
-  line-height: 1.65;
-}
-
-.step {
-  margin-bottom: $spacing-md;
+.icon {
+  display: inline-flex;
   color: $text-muted;
-  font-family: $font-family-mono;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: $text-heading;
+  }
+}
+
+.line {
+  color: $text-secondary;
   font-size: $font-size-sm;
+  line-height: 1.6;
 }
 
-.prose {
-  @include body-lg;
-  margin-top: $spacing-lg;
-}
+.tars {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1px solid $rule;
 
-.cta {
-  @include section;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 100%, $accent-glow, transparent 70%),
-    $background-band;
+  .line {
+    margin-left: $spacing-sm;
+  }
 }

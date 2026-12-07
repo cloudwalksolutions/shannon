@@ -5,7 +5,7 @@
   align-items: flex-start;
   gap: $spacing-md;
   width: 100%;
-  padding: $spacing-md $spacing-lg;
+  padding: $spacing-sm $spacing-md;
   background: $ink-950;
   border: 1px solid $rule-strong;
   border-radius: $radius-lg;
@@ -15,14 +15,37 @@
 .text {
   flex: 1;
   margin: 0;
-  overflow-x: auto;
+  white-space: pre-wrap;
   color: $text-primary;
-  font-size: $font-size-sm;
+  font-size: $font-size-xs;
   line-height: 1.7;
 
   &::before {
     content: '$ ';
     color: $text-muted;
+  }
+}
+
+.word {
+  white-space: nowrap;
+}
+
+.input {
+  padding: 0 $spacing-xs;
+  background: $accent-wash;
+  border: none;
+  border-bottom: 1px dashed $rule-strong;
+  border-radius: $radius-sm $radius-sm 0 0;
+  color: $text-heading;
+  font: inherit;
+
+  &::placeholder {
+    color: $text-muted;
+  }
+
+  &:focus {
+    outline: none;
+    border-bottom-color: $accent;
   }
 }
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mark } from "@/components/mark";
+import { GitHub, Mark } from "@/components/mark";
 import { site } from "@/lib/site";
 import styles from "./styles.module.scss";
 
@@ -12,7 +12,9 @@ export function Header() {
         </Link>
         <nav className={styles.nav} aria-label="Main">
           <Link href={site.guide}>Docs</Link>
-          <a href={site.repo}>GitHub</a>
+          <a href={site.repo} className={styles.icon} aria-label="Shannon on GitHub">
+            <GitHub />
+          </a>
         </nav>
       </div>
     </header>

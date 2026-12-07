@@ -10,26 +10,42 @@
   @include container;
   display: flex;
   flex-direction: column;
-  gap: $spacing-xl;
-  padding-top: $spacing-3xl;
-  padding-bottom: $spacing-3xl;
+  gap: $spacing-md;
+  padding-top: $spacing-md;
+  padding-bottom: $spacing-md;
 
   @include md-up {
     flex-direction: row;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
   }
 }
 
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-md;
+}
+
 .line {
-  margin-top: $spacing-sm;
   color: $text-muted;
   font-size: $font-size-sm;
+
+  a {
+    color: $text-secondary;
+    text-decoration: none;
+
+    &:hover {
+      color: $text-heading;
+    }
+  }
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: $spacing-lg;
 
   a {
@@ -41,4 +57,8 @@
       color: $text-heading;
     }
   }
+}
+
+.icon {
+  display: inline-flex;
 }
