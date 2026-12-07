@@ -2,6 +2,9 @@ name: GitHub proxy test
 on:
   workflow_dispatch:
   pull_request:
+    paths:
+      - images/github-proxy/**
+      - .github/workflows/github-proxy-test.yaml
     branches:
       - main
 
