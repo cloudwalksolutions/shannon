@@ -2,6 +2,11 @@ import { GitHub, Mark } from "@/components/mark";
 import { site } from "@/lib/site";
 import styles from "./styles.module.scss";
 
+const repos = [
+  ...site.components.filter((component) => component.repo !== site.repo),
+  site.tars,
+].filter((entry, index, all) => all.findIndex((other) => other.repo === entry.repo) === index);
+
 export function Footer() {
   return (
     <footer className={styles.footer}>
@@ -9,14 +14,14 @@ export function Footer() {
         <div className={styles.about}>
           <Mark />
           <p className={styles.line}>
-            Built by <a href={site.company.url}>{site.company.name}</a>. Free and open source under Apache 2.0.
+            Built by <a href={site.company.url}>{site.company.name}</a>. After Claude Shannon, 1948. Apache 2.0.
           </p>
         </div>
         <nav className={styles.links} aria-label="Footer">
           <a href={site.guide}>Docs</a>
-          {site.tools.map((tool) => (
-            <a key={tool.name} href={tool.repo}>
-              {tool.name}
+          {repos.map((entry) => (
+            <a key={entry.repo} href={entry.repo}>
+              {entry.name}
             </a>
           ))}
           <a href={`${site.repo}/blob/main/LICENSE`}>License</a>

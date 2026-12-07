@@ -26,6 +26,29 @@
   }
 }
 
+.word {
+  white-space: nowrap;
+}
+
+.input {
+  padding: 0 $spacing-xs;
+  background: $accent-wash;
+  border: none;
+  border-bottom: 1px dashed $rule-strong;
+  border-radius: $radius-sm $radius-sm 0 0;
+  color: $text-heading;
+  font: inherit;
+
+  &::placeholder {
+    color: $text-muted;
+  }
+
+  &:focus {
+    outline: none;
+    border-bottom-color: $accent;
+  }
+}
+
 .copy {
   flex-shrink: 0;
   padding: $spacing-xs $spacing-sm;

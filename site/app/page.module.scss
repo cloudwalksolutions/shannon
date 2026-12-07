@@ -3,31 +3,16 @@
 
 .hero {
   background: radial-gradient(ellipse 80% 60% at 50% 0%, $accent-glow, transparent 70%);
-  padding: $spacing-lg 0;
+  padding: $spacing-xl 0;
 }
 
 .heroInner {
   @include container;
-  display: grid;
-  gap: $spacing-xl;
-
-  @include lg-up {
-    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    align-items: center;
-    gap: $spacing-3xl;
-  }
-}
-
-.pitch {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-}
-
-.setup {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-md;
+  align-items: center;
+  max-width: 56rem;
+  text-align: center;
 }
 
 .eyebrow {
@@ -36,14 +21,14 @@
 }
 
 .title {
-  font-size: 2.25rem;
+  font-size: 2rem;
   font-weight: $font-weight-semibold;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: $letter-spacing-heading;
   color: $text-heading;
 
   @include lg-up {
-    font-size: 2.25rem;
+    font-size: 2.5rem;
   }
 }
 
@@ -52,15 +37,16 @@
 }
 
 .lead {
-  @include body-lg;
-  font-size: $font-size-base;
-  max-width: 34rem;
   margin-top: $spacing-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  line-height: 1.65;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: $spacing-md;
   margin-top: $spacing-lg;
 }
@@ -81,60 +67,38 @@
   @include container;
 }
 
-.heading {
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-semibold;
-  line-height: 1.2;
-  letter-spacing: $letter-spacing-heading;
-  color: $text-heading;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-sm;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: $spacing-xs $spacing-md;
-  border: 1px solid $rule-strong;
-  border-radius: 999px;
-  color: $text-primary;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
-}
-
-.tools {
+.components {
   display: grid;
-  gap: $spacing-sm;
+  gap: $spacing-md $spacing-xl;
   margin: $spacing-md 0 0;
   padding: 0;
   list-style: none;
-}
-
-.tool {
-  @include card;
-  display: grid;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-md;
 
   @include lg-up {
-    grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 32rem);
-    align-items: center;
-    gap: $spacing-md;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.toolHead {
+.component {
   display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $spacing-sm;
 }
 
-.toolTitle {
+.number {
+  color: $text-muted;
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+}
+
+.name {
   color: $text-heading;
   font-family: $font-family-mono;
   font-size: $font-size-base;
@@ -143,7 +107,7 @@
 
 .icon {
   display: inline-flex;
-  color: $text-secondary;
+  color: $text-muted;
   transition: color $transition-fast;
 
   &:hover {
@@ -151,44 +115,21 @@
   }
 }
 
-.toolBody {
+.line {
   color: $text-secondary;
   font-size: $font-size-sm;
   line-height: 1.6;
 }
 
-.note {
-  margin-top: $spacing-xs;
-  color: $text-muted;
-  font-size: $font-size-sm;
-  line-height: 1.6;
-}
-
-.cta {
-  border-top: 1px solid $rule;
-  padding: $spacing-md 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 100%, $accent-glow, transparent 70%),
-    $background-band;
-
-  .heading {
-    font-size: $font-size-xl;
-  }
-
-  .actions {
-    margin-top: 0;
-  }
-}
-
-.ctaInner {
-  @include container;
+.tars {
   display: flex;
   flex-direction: column;
-  gap: $spacing-md;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1px solid $rule;
 
-  @include md-up {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+  .line {
+    margin-left: $spacing-sm;
   }
 }

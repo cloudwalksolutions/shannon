@@ -3,15 +3,6 @@ import { GitHub } from "@/components/mark";
 import { site } from "@/lib/site";
 import styles from "./page.module.scss";
 
-const features = [
-  "Chat on your own model",
-  "Web search",
-  "A terminal that runs code",
-  "Image generation",
-  "GitHub as yourself",
-  "Knowledge bases",
-];
-
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -32,85 +23,53 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
 
-      <section className={styles.hero} aria-labelledby="features">
+      <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <div className={styles.pitch}>
-            <p className={styles.eyebrow}>Open source · Self-hosted · Sovereign</p>
-            <h1 className={styles.title}>
-              Your team&rsquo;s AI,
-              <br />
-              <span className={styles.dim}>running on hardware you own.</span>
-            </h1>
-            <p className={styles.lead}>
-              An assistant your whole team shares: it chats on your own model, searches the web, runs code and
-              draws, all inside your network.
-            </p>
-            <div className={styles.actions}>
-              <a className={styles.primary} href={site.guide}>
-                Install guide
-              </a>
-              <a className={styles.secondary} href={site.repo}>
-                View on GitHub
-              </a>
-            </div>
-          </div>
-          <div className={styles.setup}>
-            <Command text={site.installCommand} />
-            <h2 id="features" className={styles.eyebrow}>
-              What you get
-            </h2>
-            <ul className={styles.chips}>
-              {features.map((feature) => (
-                <li key={feature} className={styles.chip}>
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.section} aria-labelledby="tools">
-        <div className={styles.inner}>
-          <p className={styles.eyebrow}>How it fits together</p>
-          <h2 id="tools" className={styles.heading}>
-            Shannon, and the tools around it.
-          </h2>
-          <ul className={styles.tools}>
-            {site.tools.map((tool) => (
-              <li key={tool.name} className={styles.tool}>
-                <div className={styles.toolHead}>
-                  <h3 className={styles.toolTitle}>{tool.name}</h3>
-                  <a href={tool.repo} className={styles.icon} aria-label={`${tool.name} on GitHub`}>
-                    <GitHub />
-                  </a>
-                </div>
-                <p className={styles.toolBody}>{tool.line}</p>
-                <Command text={tool.install} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className={styles.cta} aria-labelledby="start">
-        <div className={styles.ctaInner}>
-          <div>
-            <h2 id="start" className={styles.heading}>
-              Run it on your own hardware.
-            </h2>
-            <p className={styles.note}>
-              Named after Claude Shannon, whose 1948 paper founded information theory and put the bit at its
-              center.
-            </p>
-          </div>
+          <p className={styles.eyebrow}>Open source · Self-hosted · Sovereign</p>
+          <h1 className={styles.title}>
+            Your team&rsquo;s AI, <span className={styles.dim}>running on hardware you own.</span>
+          </h1>
+          <p className={styles.lead}>{site.features.join(" · ")}</p>
           <div className={styles.actions}>
             <a className={styles.primary} href={site.guide}>
-              Install Shannon
+              Install guide
             </a>
             <a className={styles.secondary} href={site.repo}>
-              Read the code
+              View on GitHub
             </a>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="components">
+        <div className={styles.inner}>
+          <h2 id="components" className={styles.eyebrow}>
+            Four components, each one works alone
+          </h2>
+          <ol className={styles.components}>
+            {site.components.map((component, index) => (
+              <li key={component.name} className={styles.component}>
+                <div className={styles.head}>
+                  <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className={styles.name}>{component.name}</h3>
+                  <a href={component.repo} className={styles.icon} aria-label={`${component.name} on GitHub`}>
+                    <GitHub size={16} />
+                  </a>
+                </div>
+                <p className={styles.line}>{component.line}</p>
+                <Command text={component.command} input={component.input} />
+              </li>
+            ))}
+          </ol>
+          <div className={styles.tars}>
+            <div className={styles.head}>
+              <h3 className={styles.name}>{site.tars.name}</h3>
+              <a href={site.tars.repo} className={styles.icon} aria-label={`${site.tars.name} on GitHub`}>
+                <GitHub size={16} />
+              </a>
+              <p className={styles.line}>{site.tars.line}</p>
+            </div>
+            <Command text={site.tars.command} />
           </div>
         </div>
       </section>
