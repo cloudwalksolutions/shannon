@@ -29,14 +29,14 @@
 }
 
 .line {
-  color: $text-muted;
+  color: $text-secondary;
 
   a {
-    color: $text-secondary;
+    color: $text-heading;
     text-decoration: none;
 
     &:hover {
-      color: $text-heading;
+      text-decoration: underline;
     }
   }
 }
