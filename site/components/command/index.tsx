@@ -9,7 +9,7 @@ export function Command({ text, input }: { text: string; input?: Input }) {
   const [copied, setCopied] = useState(false);
   const [value, setValue] = useState("");
   const full = input ? text + (value || input.placeholder) : text;
-  const words = text.split(" ");
+  const parts = text.split(/(\s+)/);
 
   async function copy() {
     await navigator.clipboard.writeText(full);
@@ -21,12 +21,13 @@ export function Command({ text, input }: { text: string; input?: Input }) {
     <div className={styles.command}>
       <pre className={styles.text}>
         <code>
-          {words.map((word, index) => (
-            <Fragment key={index}>
-              {index > 0 && " "}
-              <span className={styles.word}>
-                {word}
-                {input && index === words.length - 1 && (
+          {parts.map((part, index) =>
+            /^\s+$/.test(part) ? (
+              <Fragment key={index}>{part}</Fragment>
+            ) : (
+              <span key={index} className={styles.word}>
+                {part}
+                {input && index === parts.length - 1 && (
                   <input
                     className={styles.input}
                     aria-label={input.label}
@@ -38,8 +39,8 @@ export function Command({ text, input }: { text: string; input?: Input }) {
                   />
                 )}
               </span>
-            </Fragment>
-          ))}
+            ),
+          )}
         </code>
       </pre>
       <button type="button" className={styles.copy} onClick={copy} aria-live="polite">

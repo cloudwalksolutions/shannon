@@ -2,10 +2,9 @@ import { GitHub, Mark } from "@/components/mark";
 import { site } from "@/lib/site";
 import styles from "./styles.module.scss";
 
-const repos = [
-  ...site.components.filter((component) => component.repo !== site.repo),
-  site.tars,
-].filter((entry, index, all) => all.findIndex((other) => other.repo === entry.repo) === index);
+const repos = site.components.filter(
+  (entry, index, all) => entry.repo !== site.repo && all.findIndex((other) => other.repo === entry.repo) === index,
+);
 
 export function Footer() {
   return (
