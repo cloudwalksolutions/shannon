@@ -10,26 +10,26 @@ export const site = {
   components: [
     {
       name: "llm-server",
-      line: "Open models on your own GPUs, behind the OpenAI API.",
+      line: "You want your own LLM servers.",
       command: "git clone https://github.com/cloudwalksolutions/llm-server",
       repo: "https://github.com/cloudwalksolutions/llm-server",
     },
     {
       name: "cllm",
-      line: "Asks those models from any terminal or coding agent.",
+      line: "You have your own LLM servers.",
       command: "curl -fsSL https://cloudwalksolutions.dev/cllm | sh",
       repo: "https://github.com/cloudwalksolutions/llm-server",
     },
     {
       name: "Shannon",
-      line: "The chat your whole team shares, on any OpenAI-compatible server.",
+      line: "You want your own AI.",
       command: "helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon --set open-webui.openaiBaseApiUrl=",
       input: { placeholder: "https://your-llm-server/v1", label: "Your model server's URL" },
       repo: "https://github.com/cloudwalksolutions/shannon",
     },
     {
       name: "shannon-cli",
-      line: "A coding agent in your terminal, on Shannon's model, signed in as you.",
+      line: "You haven't given up on humans owning code yet!",
       command: "curl -fsSL https://cloudwalksolutions.dev/shannon | sh",
       repo: "https://github.com/cloudwalksolutions/shannon-cli",
     },
