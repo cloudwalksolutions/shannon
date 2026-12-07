@@ -1,7 +1,7 @@
 export const site = {
   name: "Shannon",
   url: "https://shannon.money",
-  tagline: "Your own AI, running on hardware you own (if you want).",
+  tagline: "Your own AI, running on hardware you own, if you want.",
   description:
     "Shannon is an open-source AI assistant your team installs on its own hardware: chat on your own model, web search, a terminal that runs code and image generation, with one Helm command. From CloudWalk Solutions.",
   repo: "https://github.com/cloudwalksolutions/shannon",
@@ -10,7 +10,7 @@ export const site = {
   components: [
     {
       name: "tars",
-      line: "Sets up a workstation and installs shannon-cli and cllm.",
+      line: "One binary sets up your machine, your coding agents, shannon‑cli and cllm.",
       command: "curl -fsSL https://cloudwalksolutions.dev/tars | sh",
       repo: "https://github.com/cloudwalksolutions/machine-setup",
     },
@@ -30,7 +30,7 @@ export const site = {
       name: "Shannon",
       line: "You want your own AI.",
       command:
-        "helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \\\n  --set open-webui.openaiBaseApiUrl=",
+        "helm install shannon \\\n  oci://ghcr.io/cloudwalksolutions/charts/shannon \\\n  --set open-webui.openaiBaseApiUrl=",
       input: { placeholder: "https://your-llm-server/v1", label: "Your model server's URL" },
       repo: "https://github.com/cloudwalksolutions/shannon",
     },

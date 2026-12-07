@@ -29,7 +29,9 @@ export default function Home() {
           <h1 className={styles.title}>
             Your own AI,
             <br />
-            <span className={styles.dim}>running on hardware you own (if you want).</span>
+            <span className={styles.dim}>running on hardware you own,</span>
+            <br />
+            <span className={styles.soft}>if you want.</span>
           </h1>
           <p className={styles.lead}>
             An assistant your whole team shares: it chats on your own model, searches the web, runs code and draws,
