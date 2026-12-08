@@ -1,4 +1,5 @@
 @use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
 
 .command {
   display: flex;
@@ -14,11 +15,17 @@
 
 .text {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow-x: auto;
   white-space: pre-wrap;
   color: $text-primary;
   font-size: $font-size-xs;
   line-height: 1.7;
+}
+
+.line {
+  display: block;
 
   &::before {
     content: '$ ';
@@ -27,10 +34,15 @@
 }
 
 .word {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+
+  @include xl-up {
+    white-space: nowrap;
+  }
 }
 
 .input {
+  max-width: 100%;
   padding: 0 $spacing-xs;
   background: $accent-wash;
   border: none;

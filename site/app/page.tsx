@@ -1,4 +1,5 @@
 import { Command } from "@/components/command";
+import { Install } from "@/components/install";
 import { GitHub } from "@/components/mark";
 import { site } from "@/lib/site";
 import styles from "./page.module.scss";
@@ -68,7 +69,7 @@ export default function Home() {
                     </a>
                   </span>
                 </div>
-                <Command text={component.command} input={component.input} />
+                {component.command ? <Command commands={[[component.command]]} /> : <Install />}
               </li>
             ))}
           </ul>
