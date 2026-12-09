@@ -114,3 +114,29 @@ Credentials for each source come from the release's Secret, named under
 Any MCP or OpenAPI tool server joins Shannon under `toolServers.connections`, and any container
 your tools need runs beside it under `services`. See
 [Configuration](/docs/configuration/).
+
+Each person signs in to an MCP server that asks for it, as themselves, from the chat's tool menu.
+A server that registers clients on its own needs only `auth_type: oauth_2.1`. One that doesn't,
+such as Google's, takes `oauth_2.1_static` and the OAuth client you made for it, read from the
+release's Secret:
+
+```yaml
+toolServers:
+  secretEnv:
+    CALENDAR_CLIENT_ID: calendar-client-id
+    CALENDAR_CLIENT_SECRET: calendar-client-secret
+  connections:
+    - url: https://calendarmcp.googleapis.com
+      path: /mcp/v1
+      type: mcp
+      auth_type: oauth_2.1_static
+      everyone: true
+      info:
+        id: google-calendar
+        name: Google Calendar
+        oauth_client_id: "@@CALENDAR_CLIENT_ID@@"
+        oauth_client_secret: "@@CALENDAR_CLIENT_SECRET@@"
+        oauth_scope: https://www.googleapis.com/auth/calendar.events
+```
+
+The client's redirect URI is `https://<your host>/oauth/clients/mcp:<info.id>/callback`.
