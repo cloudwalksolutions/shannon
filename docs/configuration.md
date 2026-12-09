@@ -11,7 +11,7 @@ Shannon's chart has two kinds of settings: its own, at the top level, and Open W
 
 ```sh
 helm upgrade --install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.4 -f values.yaml
+  --version 0.2.5 -f values.yaml
 ```
 
 ## Open WebUI
@@ -45,9 +45,10 @@ The ones most installs set:
 | `toolServers.connections` | none | MCP and OpenAPI tool servers |
 | `services` | none | Extra containers to run beside Shannon, such as an MCP server |
 | `terminals.connections` | none | Terminals you run yourself |
-| `knowledge` | off | Knowledge bases synced from Confluence, Jira and repositories |
+| `knowledge` | off | Knowledge bases synced from Confluence, Jira and repositories. Each of `knowledge.projects.list` gets a model of its own |
+| `openWebui.projectMeta` | none | Settings every project's model shares. Its `suggestion_prompts` are written once and filled in per project: `{{ .name }}`, `{{ .key }}` and `{{ .repos }}`; a suggestion that comes out empty is left out |
 | `githubAppClientId` | off | The GitHub sign-in, with a GitHub App of your own |
-| `groups` | none | Groups to create, by email domain, for sharing models, tools and knowledge |
+| `groups` | none | Groups to create, by email domain, for sharing models, tools and knowledge. The first is yours; a new chat for anyone in another group whose domain owns exactly one project opens on that project's model |
 | `secretKeys` | none | The keys your Secret holds; a setting that names a missing one fails the install, not the pod |
 | `networkPolicies.cilium` | `false` | Adds Cilium network policies, on a cluster that runs Cilium |
 | `developerListCallers` | none | Under those policies, pods besides developers' terminals that may read the GitHub sign-in's list of developers, each as a set of pod labels |
