@@ -15,10 +15,10 @@
 {{- $toolIds := append (($model.meta | default dict).toolIds | default list) "server:mcp:comfyui" -}}
 {{- $_ := set $model "meta" (merge (dict "toolIds" ($toolIds | uniq)) ($model.meta | default dict)) -}}
 {{- end }}
-{{- $termMeta := dict -}}
+{{- $sharedMeta := dict "profile_image_url" "/static/favicon.png" -}}
 {{- $defaultTerminal := $ow.defaultTerminal | default (ternary $code "" .Values.terminal.enabled) -}}
-{{- with $defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
-{{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
+{{- with $defaultTerminal }}{{ $_ := set $sharedMeta "terminalId" . }}{{ end }}
+{{- $_ := set $model "meta" (merge ($model.meta | default dict) $sharedMeta) -}}
 {{- $adminConfig := deepCopy ($ow.adminConfig | default dict) -}}
 {{- with include "shannon.publicUrl" . }}
 {{- $_ := set $adminConfig "WEBUI_URL" . -}}
@@ -53,7 +53,7 @@
       "id" .
       "name" .
       "base_model_id" nil
-      "meta" (merge (dict "defaultFeatureIds" (list "web_search") "knowledge" list) $termMeta)
+      "meta" (merge (dict "defaultFeatureIds" (list "web_search") "knowledge" list) $sharedMeta)
       "params" dict
       "access_grants" $model.access_grants) -}}
 {{- end }}
@@ -81,7 +81,7 @@
       "name" .name
       "meta" (merge (dict
         "knowledge" (concat (list .name) ($ow.projectKnowledge | default list) (.knowledge | default list))
-        "toolIds" ($toolIds | uniq)) $termMeta $projectMeta)
+        "toolIds" ($toolIds | uniq)) $sharedMeta $projectMeta)
       "params" (dict "system" (tpl (required "openWebui.projectSystemPrompt is required" $ow.projectSystemPrompt) $project))
       "base_model_id" $model.base_model_id
       "access_grants" (include "shannon.groupGrants" (dict "root" $ "domains" (list (include "shannon.jiraDomain" (dict "root" $ "key" .key)))) | fromJsonArray)) -}}
