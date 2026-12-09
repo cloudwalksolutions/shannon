@@ -1,0 +1,50 @@
+@use '../../styles/variables' as *;
+
+.install {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.step {
+  padding: 0;
+  color: $text-muted;
+  font-size: $font-size-xs;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-xs $spacing-md;
+  min-width: 0;
+  margin: $spacing-xs 0 0;
+  padding: 0;
+  border: none;
+
+  .step {
+    float: left;
+  }
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  color: $text-secondary;
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: color $transition-fast;
+
+  &:hover,
+  &:has(:checked) {
+    color: $text-heading;
+  }
+
+  input {
+    margin: 0;
+    accent-color: $accent;
+    cursor: pointer;
+  }
+}

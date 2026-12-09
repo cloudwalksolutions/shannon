@@ -6,6 +6,7 @@
   margin-top: auto;
   margin-bottom: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: $spacing-3xl;
   padding-top: $spacing-3xl;
   padding-bottom: $spacing-3xl;
@@ -138,6 +139,7 @@
 }
 
 .line {
+  flex: 1 1 12rem;
   color: $text-secondary;
   font-size: $font-size-sm;
   line-height: 1.6;
