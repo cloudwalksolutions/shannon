@@ -19,6 +19,7 @@ groups: []
 branding:
   enabled: false
   name: Shannon
+  logo: ""
 searxng:
   enabled: true
 terminal:
@@ -106,10 +107,12 @@ open-webui:
       set -eu
       branding=/etc/shannon/branding
       if [ -f "$branding/name" ]; then
-        for file in "$branding"/*; do
-          [ "${file##*/}" = name ] || cp "$file" /app/build/static/
+        for icon in favicon.png favicon-96x96.png favicon.ico apple-touch-icon.png logo.png \
+            splash.png splash-dark.png web-app-manifest-192x192.png web-app-manifest-512x512.png; do
+          cp "$branding/logo.png" "/app/build/static/$icon"
         done
-        cp "$branding/favicon.png" /app/build/favicon.png
+        cp "$branding/favicon.svg" /app/build/static/favicon.svg
+        cp "$branding/logo.png" /app/build/favicon.png
         export WEBUI_NAME="$(cat "$branding/name")"
       fi
       exec bash start.sh

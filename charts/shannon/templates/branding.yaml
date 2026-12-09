@@ -1,4 +1,5 @@
 {{- if .Values.branding.enabled -}}
+{{- $logo := .Values.branding.logo | default (.Files.Get "files/branding/logo.png" | b64enc) | nospace -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,10 +8,7 @@ metadata:
     {{- toYaml .Values.labels | nindent 4 }}
 data:
   name: {{ required "branding.name is required with branding on" .Values.branding.name | quote }}
-  favicon.svg: |
-{{ .Files.Get "files/branding/favicon.svg" | indent 4 }}
+  favicon.svg: {{ printf `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><image width="512" height="512" href="data:image/png;base64,%s"/></svg>` $logo | quote }}
 binaryData:
-  {{- range $path, $_ := .Files.Glob "files/branding/*.{png,ico}" }}
-  {{ base $path }}: {{ $.Files.Get $path | b64enc }}
-  {{- end }}
+  logo.png: {{ $logo }}
 {{- end }}
