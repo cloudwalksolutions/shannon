@@ -40,7 +40,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["models.json"]
-          pattern: '"id":"shannon","meta":\{"toolIds":\["server:mcp:atlassian","server:mcp:github-acme-inc","server:mcp:github-hostorg"\]\}'
+          pattern: '"id":"shannon","meta":\{"profile_image_url":"/static/favicon\.png","toolIds":\["server:mcp:atlassian","server:mcp:github-acme-inc","server:mcp:github-hostorg"\]\}'
 
   - it: keeps a project no tenant owns to the host
     set:
@@ -126,6 +126,18 @@ tests:
           path: data["models.json"]
           pattern: '"suggestion_prompts":\[\{"content":"I''m new to Acme","title":\["Onboard","me"\]\}\]'
 
+  - it: pictures every model with the install's logo, replacing whatever picture it kept from before
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"shannon","meta":\{.*"profile_image_url":"/static/favicon\.png"'
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"acme","meta":\{.*"profile_image_url":"/static/favicon\.png"'
+
   - it: words each project's suggestions for that project
     set:
       openWebui.projectMeta.suggestion_prompts:
@@ -197,7 +209,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["models.json"]
-          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"\*","principal_type":"user"\}\],"base_model_id":null,"id":"qwen3-14b-1m","meta":\{"defaultFeatureIds":\["web_search"\],"knowledge":\[\]\},"name":"qwen3-14b-1m","params":\{\}\}'
+          pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"\*","principal_type":"user"\}\],"base_model_id":null,"id":"qwen3-14b-1m","meta":\{"defaultFeatureIds":\["web_search"\],"knowledge":\[\],"profile_image_url":"/static/favicon\.png"\},"name":"qwen3-14b-1m","params":\{\}\}'
 
   - it: gives each project a model named for it, on Shannon's base model
     documentSelector:
