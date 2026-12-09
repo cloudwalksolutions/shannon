@@ -20,7 +20,7 @@ searxng:
   enabled: true
 terminal:
   enabled: true
-  image: ghcr.io/cloudwalksolutions/open-terminal:da876f5a5c839098ee532a2d78366128715cabf3@sha256:4863ccdeb91c977249360ec9d8997e22964208c92962077d7a690f2d31c3c422
+  image: ghcr.io/cloudwalksolutions/open-terminal:270dc0f82a7b9e9bd4fcbff4e223a689f7a136ee@sha256:52fbc4e3c81449e69289ec3a294bf48eafb41454f4dbbd7d81c798de904e3620
 comfyui:
   url: ""
   apiKeyKey: ""
