@@ -1,4 +1,4 @@
-FROM ghcr.io/open-webui/open-terminal:0.18.6@sha256:1d8ffeb6bc4b3d010d708af8efacb06981d838731289d311da0153e17838c969
+FROM ghcr.io/open-webui/open-terminal:0.19.0@sha256:7573ee1240e3d175b768beeb5d93cd9448e55a3533739a3f12777d32e7b23fd3
 
 ARG TARGETARCH
 ARG GO_VERSION=1.27.3
