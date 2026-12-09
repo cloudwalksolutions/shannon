@@ -21,7 +21,7 @@ model server you run.
 
 ```sh
 helm install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.5 \
+  --version 0.2.6 \
   --set open-webui.openaiBaseApiUrl=https://your-llm-server/v1 \
   --wait --timeout 15m
 ```

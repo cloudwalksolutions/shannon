@@ -117,11 +117,12 @@ spec:
               mv /tmp/granted.json /tmp/connections.json
               api /configs/tool_servers >/tmp/existing.json
               jq -c '.TOOL_SERVER_CONNECTIONS[]' /tmp/connections.json | while read -r c; do
-                if [ "$(printf '%s' "$c" | jq -r .auth_type)" = oauth_2.1 ]; then
+                if printf '%s' "$c" | jq -e '.auth_type | startswith("oauth_2.1")' >/dev/null; then
                   id=$(printf '%s' "$c" | jq -r .info.id)
                   blob=$(jq -r --arg id "$id" '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id) | .info.oauth_client_info // empty' /tmp/existing.json)
                   if [ -z "$blob" ]; then
-                    blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: .info.id}' \
+                    blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: (.info.oauth_client_id // .info.id),
+                          client_secret: .info.oauth_client_secret, oauth_scope: .info.oauth_scope, auth_type}' \
                       | api "/configs/oauth/clients/register?type=mcp" -X POST --data @- | jq -er .oauth_client_info)
                   fi
                   c=$(printf '%s' "$c" | jq --arg b "$blob" '.info.oauth_client_info = $b')
@@ -135,14 +136,14 @@ spec:
                     [$have.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $w.info.id) | .config.access_grants | grants]
                     == [$w.config.access_grants | grants])' >/dev/null \
                 || { echo "a connection's grants did not take"; exit 1; }
-              jq -c '.TOOL_SERVER_CONNECTIONS[] | select(.type == "mcp" and .auth_type != "oauth_2.1")' /tmp/upsert.json | while read -r c; do
+              jq -c '.TOOL_SERVER_CONNECTIONS[] | select(.type == "mcp" and (.auth_type | startswith("oauth_2.1") | not))' /tmp/upsert.json | while read -r c; do
                 url=$(printf '%s' "$c" | jq -r .url)
                 size=$(printf '%s' "$c" | api /configs/tool_servers/verify -X POST --data @- | jq '.specs | tojson | length') \
                   || { echo "Open WebUI cannot connect to $url"; exit 1; }
                 [ "$size" -le {{ $maxSpecChars }} ] \
                   || { echo "$url sends $size chars of tool schemas with every request, over {{ $maxSpecChars }}"; exit 1; }
               done
-              for id in $(jq -r '.TOOL_SERVER_CONNECTIONS[] | select(.auth_type == "oauth_2.1") | .info.id' /tmp/upsert.json); do
+              for id in $(jq -r '.TOOL_SERVER_CONNECTIONS[] | select(.auth_type | startswith("oauth_2.1")) | .info.id' /tmp/upsert.json); do
                 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_KEY" "$BASE_URL/oauth/clients/mcp:$id/authorize")
                 case "$code" in 3*) ;; *) echo "mcp:$id has no OAuth client (authorize returned $code)"; exit 1 ;; esac
               done
