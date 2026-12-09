@@ -11,7 +11,7 @@ Shannon's chart has two kinds of settings: its own, at the top level, and Open W
 
 ```sh
 helm upgrade --install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.6 -f values.yaml
+  --version 0.2.7 -f values.yaml
 ```
 
 ## Open WebUI

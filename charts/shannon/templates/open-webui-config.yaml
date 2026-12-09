@@ -19,6 +19,10 @@
 {{- $defaultTerminal := $ow.defaultTerminal | default (ternary $code "" .Values.terminal.enabled) -}}
 {{- with $defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
 {{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
+{{- $adminConfig := deepCopy ($ow.adminConfig | default dict) -}}
+{{- with include "shannon.publicUrl" . }}
+{{- $_ := set $adminConfig "WEBUI_URL" . -}}
+{{- end }}
 {{- $knowledge := .Values.knowledge -}}
 {{- $images := $ow.images -}}
 {{- with .Values.comfyui }}
@@ -116,7 +120,7 @@ data:
   {{- with $ow.chatConfig }}
   chat.json: {{ toJson . | quote }}
   {{- end }}
-  {{- with $ow.adminConfig }}
+  {{- with $adminConfig }}
   admin.json: {{ toJson . | quote }}
   {{- end }}
   {{- with $ow.codeExecution }}
@@ -260,7 +264,7 @@ spec:
               {{- end }}
               # MFA fields take a human admin's session, and are left alone only when absent
               api /auths/admin/config | jq 'del(.ENABLE_MFA, .MFA_ALLOW_OAUTH_BYPASS, .MFA_ALLOW_TRUSTED_HEADER_BYPASS) | .DEFAULT_USER_ROLE = "{{ $ow.defaultUserRole }}"' \
-                {{- if $ow.adminConfig }}
+                {{- if $adminConfig }}
                 | jq --slurpfile want "$c/admin.json" '. + $want[0]' \
                 {{- end }}
                 | api /auths/admin/config -X POST --data @- >/dev/null
@@ -325,7 +329,7 @@ spec:
               done
               {{- end }}
               api /auths/admin/config | jq -e '.DEFAULT_USER_ROLE == "{{ $ow.defaultUserRole }}"' >/dev/null
-              {{- if $ow.adminConfig }}
+              {{- if $adminConfig }}
               api /auths/admin/config | jq -e --slurpfile want "$c/admin.json" 'contains($want[0])' >/dev/null \
                 || { echo "admin settings did not take"; exit 1; }
               {{- end }}

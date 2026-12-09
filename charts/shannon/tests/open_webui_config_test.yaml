@@ -165,6 +165,17 @@ tests:
           path: data["chat.json"]
           value: '{"CONTEXT_COMPACTION_TOKEN_THRESHOLD":200000,"ENABLE_CONTEXT_COMPACTION":true}'
 
+  - it: tells Open WebUI the address it is served at, so a connector's sign-in returns there
+    set:
+      open-webui.ingress: {enabled: true, host: shannon.example.ai, tls: true}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["admin.json"]
+          value: '{"WEBUI_URL":"https://shannon.example.ai"}'
+
   - it: caps every tool result at the app's limit, so one grep cannot fill a chat
     set:
       openWebui.adminConfig:

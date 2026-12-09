@@ -10,6 +10,10 @@
 http://{{ include "shannon.code" . }}-open-webui
 {{- end -}}
 
+{{- define "shannon.publicUrl" -}}
+{{- include "open-webui.url" (dict "Values" (index .Values "open-webui")) -}}
+{{- end -}}
+
 {{- define "shannon.terminalSecret" -}}
 {{ include "shannon.code" . }}-terminal
 {{- end -}}
