@@ -53,6 +53,10 @@ export function Install() {
 
   return (
     <div className={styles.install}>
+      <p className={styles.step}>
+        To try it on this machine, not for production. On Linux, start Ollama with <code>OLLAMA_HOST=0.0.0.0</code>.
+      </p>
+      <Command commands={[["k3d cluster create shannon && ollama pull qwen3"]]} />
       <fieldset className={styles.options}>
         <legend className={styles.step}>Install with</legend>
         {offered.map((option) => (

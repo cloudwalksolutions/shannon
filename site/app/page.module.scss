@@ -21,19 +21,6 @@
   }
 }
 
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-2xl;
-  min-width: 0;
-}
-
-.caution {
-  padding: $spacing-xs $spacing-md 0;
-  color: $text-muted;
-  font-size: $font-size-xs;
-}
-
 .hero {
   display: flex;
   flex-direction: column;
@@ -121,11 +108,6 @@
   font-family: $font-family-mono;
   font-size: $font-size-xl;
   font-weight: $font-weight-semibold;
-
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
 }
 
 .corner {
