@@ -19,6 +19,11 @@
 {{- $defaultTerminal := $ow.defaultTerminal | default (ternary $code "" .Values.terminal.enabled) -}}
 {{- with $defaultTerminal }}{{ $termMeta = dict "terminalId" . }}{{ end }}
 {{- $_ := set $model "meta" (merge ($model.meta | default dict) $termMeta) -}}
+{{- $brandMeta := dict -}}
+{{- if .Values.branding.enabled }}
+{{- $brandMeta = dict "profile_image_url" (printf "data:image/png;base64,%s" (.Files.Get "files/branding/favicon-96x96.png" | b64enc)) -}}
+{{- end }}
+{{- $_ := set $model "meta" (merge ($model.meta | default dict) $brandMeta) -}}
 {{- $adminConfig := deepCopy ($ow.adminConfig | default dict) -}}
 {{- with include "shannon.publicUrl" . }}
 {{- $_ := set $adminConfig "WEBUI_URL" . -}}
@@ -81,7 +86,7 @@
       "name" .name
       "meta" (merge (dict
         "knowledge" (concat (list .name) ($ow.projectKnowledge | default list) (.knowledge | default list))
-        "toolIds" ($toolIds | uniq)) $termMeta $projectMeta)
+        "toolIds" ($toolIds | uniq)) $termMeta $brandMeta $projectMeta)
       "params" (dict "system" (tpl (required "openWebui.projectSystemPrompt is required" $ow.projectSystemPrompt) $project))
       "base_model_id" $model.base_model_id
       "access_grants" (include "shannon.groupGrants" (dict "root" $ "domains" (list (include "shannon.jiraDomain" (dict "root" $ "key" .key)))) | fromJsonArray)) -}}

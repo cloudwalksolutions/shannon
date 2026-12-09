@@ -1,0 +1,16 @@
+{{- if .Values.branding.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shannon-branding
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+data:
+  name: {{ required "branding.name is required with branding on" .Values.branding.name | quote }}
+  favicon.svg: |
+{{ .Files.Get "files/branding/favicon.svg" | indent 4 }}
+binaryData:
+  {{- range $path, $_ := .Files.Glob "files/branding/*.{png,ico}" }}
+  {{ base $path }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}

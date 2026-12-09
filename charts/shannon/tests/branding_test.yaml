@@ -1,0 +1,42 @@
+suite: Shannon's own name and logos in place of Open WebUI's, behind one switch
+templates:
+  - branding.yaml
+values:
+  - fixtures/shannon.yaml
+  - fixtures/facts.yaml
+tests:
+  - it: keeps Open WebUI's own name and logos unless the install turns branding on
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: ships Shannon's logo in every size Open WebUI serves, and its name
+    set:
+      branding.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: shannon-branding
+      - equal:
+          path: data.name
+          value: Shannon
+      - exists:
+          path: binaryData["favicon.png"]
+      - exists:
+          path: binaryData["favicon.ico"]
+      - exists:
+          path: binaryData["favicon-96x96.png"]
+      - exists:
+          path: binaryData["apple-touch-icon.png"]
+      - exists:
+          path: binaryData["logo.png"]
+      - exists:
+          path: binaryData["splash.png"]
+      - exists:
+          path: binaryData["splash-dark.png"]
+      - exists:
+          path: binaryData["web-app-manifest-192x192.png"]
+      - exists:
+          path: binaryData["web-app-manifest-512x512.png"]
+      - exists:
+          path: data["favicon.svg"]
