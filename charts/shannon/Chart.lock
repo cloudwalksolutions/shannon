@@ -1,9 +1,9 @@
 dependencies:
 - name: open-webui
   repository: oci://ghcr.io/open-webui/helm-charts
-  version: 18.4.0
+  version: 19.0.0
 - name: searxng
   repository: file://../searxng
   version: 0.1.0
-digest: sha256:0a503fcc86fc2264e8cf71ea2b8b875227f051a8e4f3ad4cd2f6edc358deb1e4
-generated: "2026-12-05T23:00:13.653265-05:00"
+digest: sha256:7af3f69501494d011c77a681aba07bbe80504798f80f9ad50a6f4102f2562b9a
+generated: "2026-12-08T22:30:55.148812-05:00"

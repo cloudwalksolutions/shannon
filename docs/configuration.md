@@ -11,7 +11,7 @@ Shannon's chart has two kinds of settings: its own, at the top level, and Open W
 
 ```sh
 helm upgrade --install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.3 -f values.yaml
+  --version 0.2.4 -f values.yaml
 ```
 
 ## Open WebUI
@@ -27,7 +27,7 @@ The ones most installs set:
 | `open-webui.ingress` | `enabled`, `class`, `host`, `tls` and `annotations` for serving Shannon at a hostname |
 | `open-webui.persistence.size` | The size of the volume chats and files are kept on |
 | `open-webui.extraEnvVars` | Any Open WebUI environment variable, such as `DATABASE_URL` for Postgres |
-| `open-webui.image.tag` | The Open WebUI release. The chart pins the one its setup is written for |
+| `open-webui.image.tag` | The Open WebUI release. The chart pins the one its setup is written for, and needs 0.14 or later |
 
 ## Shannon's own settings
 

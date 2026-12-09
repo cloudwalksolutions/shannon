@@ -86,16 +86,16 @@ tests:
 
   - it: sends background tasks to the model the app names, with its parameters
     set:
-      openWebui.tasks:
-        TASK_MODEL_EXTERNAL: gpt-oss-120b
-        TASK_MODEL_PARAMS: {reasoning_effort: low}
+      openWebui.systemModel:
+        SYSTEM_MODEL_EXTERNAL: gpt-oss-120b
+        SYSTEM_MODEL_PARAMS: {reasoning_effort: low}
     documentSelector:
       path: kind
       value: ConfigMap
     asserts:
       - equal:
-          path: data["tasks.json"]
-          value: '{"TASK_MODEL_EXTERNAL":"gpt-oss-120b","TASK_MODEL_PARAMS":{"reasoning_effort":"low"}}'
+          path: data["system-model.json"]
+          value: '{"SYSTEM_MODEL_EXTERNAL":"gpt-oss-120b","SYSTEM_MODEL_PARAMS":{"reasoning_effort":"low"}}'
 
   - it: sends the app's chat settings, such as compaction, to Open WebUI's chat config
     set:

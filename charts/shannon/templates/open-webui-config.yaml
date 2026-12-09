@@ -84,8 +84,8 @@ data:
 {{ .Files.Get "files/groups.sh" | indent 4 }}
   open-webui.sh: |
 {{ .Files.Get "files/open-webui.sh" | indent 4 }}
-  {{- with $ow.tasks }}
-  tasks.json: {{ toJson . | quote }}
+  {{- with $ow.systemModel }}
+  system-model.json: {{ toJson . | quote }}
   {{- end }}
   {{- with $ow.chatConfig }}
   chat.json: {{ toJson . | quote }}
@@ -196,9 +196,9 @@ spec:
                   '.OPENAI_API_CONFIGS = reduce range(.OPENAI_API_BASE_URLS | length) as $i (.OPENAI_API_CONFIGS; .["\($i)"] += {provider: $p})' \
                 | openai /config/update -X POST --data @- >/dev/null
               {{- end }}
-              {{- if $ow.tasks }}
-              api /tasks/config | jq --slurpfile want "$c/tasks.json" '. + $want[0]' \
-                | api /tasks/config/update -X POST --data @- >/dev/null
+              {{- if $ow.systemModel }}
+              api /system_model/config | jq --slurpfile want "$c/system-model.json" '. + $want[0]' \
+                | api /system_model/config/update -X POST --data @- >/dev/null
               {{- end }}
               {{- if $ow.chatConfig }}
               api /chats/config | jq --slurpfile want "$c/chat.json" '. + $want[0]' \
@@ -253,8 +253,8 @@ spec:
               {{- with $ow.connectionProvider }}
               openai /config | jq -e --arg p {{ . | quote }} '[.OPENAI_API_CONFIGS[]?.provider] | length > 0 and all(. == $p)' >/dev/null
               {{- end }}
-              {{- if $ow.tasks }}
-              api /tasks/config | jq -e --slurpfile want "$c/tasks.json" 'contains($want[0])' >/dev/null
+              {{- if $ow.systemModel }}
+              api /system_model/config | jq -e --slurpfile want "$c/system-model.json" 'contains($want[0])' >/dev/null
               {{- end }}
               {{- if $ow.chatConfig }}
               api /chats/config | jq -e --slurpfile want "$c/chat.json" 'contains($want[0])' >/dev/null \
