@@ -8,21 +8,15 @@ type Option = "endpoint" | "apiKey" | "comfyui" | "smallTerminal";
 
 const options: { id: Option; label: string; hint: string; within?: Option }[] = [
   { id: "endpoint", label: "API endpoint", hint: "Your own OpenAI-compatible server, in place of Ollama on this machine" },
-  { id: "apiKey", label: "with a key", hint: "Your server wants an API key", within: "endpoint" },
-  { id: "comfyui", label: "ComfyUI", hint: "Draw with a ComfyUI you run" },
+  { id: "apiKey", label: "with a key", hint: "Your server wants an API key, read from $LLM_API_KEY", within: "endpoint" },
+  { id: "comfyui", label: "ComfyUI", hint: "Draw with a ComfyUI you run, its keys read from $COMFYUI_API_KEY and $COMFYUI_MCP_KEY" },
   { id: "smallTerminal", label: "Small terminal", hint: "A 3 GB lighter terminal image, with fewer toolchains" },
 ];
 
 const secrets: Partial<Record<Option, Token[]>> = {
-  apiKey: [
-    "kubectl create secret generic llm \\\n  --from-literal=api-key=",
-    { placeholder: "your-key", label: "Your model server's API key" },
-  ],
+  apiKey: ['kubectl create secret generic llm \\\n  --from-literal=api-key="$LLM_API_KEY"'],
   comfyui: [
-    "kubectl create secret generic shannon \\\n  --from-literal=comfyui-api-key=",
-    { placeholder: "your-key", label: "ComfyUI's API key" },
-    " \\\n  --from-literal=comfyui-mcp-key=",
-    { placeholder: "your-key", label: "ComfyUI's MCP key" },
+    'kubectl create secret generic shannon \\\n  --from-literal=comfyui-api-key="$COMFYUI_API_KEY" \\\n  --from-literal=comfyui-mcp-key="$COMFYUI_MCP_KEY"',
   ],
 };
 
