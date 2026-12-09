@@ -9,6 +9,10 @@ export const site = {
   credits: "/docs/credits/",
   company: { name: "CloudWalk Solutions", url: "https://cloudwalksolutions.com" },
   namesake: "https://www.britannica.com/biography/Claude-Shannon",
+  local: [
+    { name: "k3d", url: "https://k3d.io", line: "A cluster on this machine.", command: "k3d cluster create shannon" },
+    { name: "ollama", url: "https://ollama.com", line: "A model on this machine.", command: "ollama pull qwen3" },
+  ],
   components: [
     {
       name: "shannon",
