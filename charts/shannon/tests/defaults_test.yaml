@@ -204,6 +204,26 @@ tests:
             name: REDIS_URL
             value: redis://team-ai-open-webui-redis.NAMESPACE.svc.cluster.local:6379/0
 
+  - it: starts Open WebUI with whatever branding the install ships, so turning it off needs no other change
+    template: charts/open-webui/templates/workload-manager.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: branding
+            configMap:
+              name: shannon-branding
+              optional: true
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: branding
+            mountPath: /etc/shannon/branding
+            readOnly: true
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '(?m)^exec bash start\.sh$'
+
   - it: runs the Redis those sign-ins are kept in
     template: charts/open-webui/templates/websocket-redis.yaml
     documentSelector:

@@ -126,6 +126,20 @@ tests:
           path: data["models.json"]
           pattern: '"suggestion_prompts":\[\{"content":"I''m new to Acme","title":\["Onboard","me"\]\}\]'
 
+  - it: shows Shannon's logo on a new chat with the app's model or a project's, once branding is on
+    set:
+      branding.enabled: true
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"shannon","meta":\{.*"profile_image_url":"data:image/png;base64,iVBOR'
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"acme","meta":\{.*"profile_image_url":"data:image/png;base64,iVBOR'
+
   - it: words each project's suggestions for that project
     set:
       openWebui.projectMeta.suggestion_prompts:

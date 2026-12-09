@@ -16,6 +16,9 @@ admin:
   name: Admin
   email: admin@shannon.local
 groups: []
+branding:
+  enabled: false
+  name: Shannon
 searxng:
   enabled: true
 terminal:
@@ -86,3 +89,27 @@ open-webui:
     manager: redis
     redis:
       enabled: true
+  volumes:
+    - name: branding
+      configMap:
+        name: shannon-branding
+        optional: true
+  volumeMounts:
+    container:
+      - name: branding
+        mountPath: /etc/shannon/branding
+        readOnly: true
+  command:
+    - bash
+    - -c
+    - |
+      set -eu
+      branding=/etc/shannon/branding
+      if [ -f "$branding/name" ]; then
+        for file in "$branding"/*; do
+          [ "${file##*/}" = name ] || cp "$file" /app/build/static/
+        done
+        cp "$branding/favicon.png" /app/build/favicon.png
+        export WEBUI_NAME="$(cat "$branding/name")"
+      fi
+      exec bash start.sh
