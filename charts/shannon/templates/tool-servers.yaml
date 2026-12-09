@@ -97,6 +97,8 @@ spec:
                   key: {{ include "shannon.openWebuiKeyKey" $ }}
             - name: BASE_URL
               value: {{ $base }}
+            - name: PUBLIC_URL
+              value: {{ include "shannon.publicUrl" . | quote }}
             {{- range $env, $key := $secretEnv }}
             - name: {{ $env }}
               valueFrom:
@@ -115,17 +117,26 @@ spec:
               wait_for_open_webui
               sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
               mv /tmp/granted.json /tmp/connections.json
+              if [ -n "$PUBLIC_URL" ]; then
+                tries=0
+                until api /auths/admin/config | jq -e --arg u "$PUBLIC_URL" '.WEBUI_URL == $u' >/dev/null; do
+                  tries=$((tries + 1))
+                  [ "$tries" -le 60 ] || { echo "Open WebUI never took $PUBLIC_URL as its address, so sign-ins would return elsewhere"; exit 1; }
+                  sleep 5
+                done
+              fi
               api /configs/tool_servers >/tmp/existing.json
               jq -c '.TOOL_SERVER_CONNECTIONS[]' /tmp/connections.json | while read -r c; do
                 if printf '%s' "$c" | jq -e '.auth_type | startswith("oauth_2.1")' >/dev/null; then
                   id=$(printf '%s' "$c" | jq -r .info.id)
-                  blob=$(jq -r --arg id "$id" '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id) | .info.oauth_client_info // empty' /tmp/existing.json)
+                  blob=$(jq -r --arg id "$id" --arg u "$PUBLIC_URL" \
+                    '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id and (.info.registered_for // "") == $u) | .info.oauth_client_info // empty' /tmp/existing.json)
                   if [ -z "$blob" ]; then
                     blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: (.info.oauth_client_id // .info.id),
                           client_secret: .info.oauth_client_secret, oauth_scope: .info.oauth_scope, auth_type}' \
                       | api "/configs/oauth/clients/register?type=mcp" -X POST --data @- | jq -er .oauth_client_info)
                   fi
-                  c=$(printf '%s' "$c" | jq --arg b "$blob" '.info.oauth_client_info = $b')
+                  c=$(printf '%s' "$c" | jq --arg b "$blob" --arg u "$PUBLIC_URL" '.info.oauth_client_info = $b | .info.registered_for = $u')
                 fi
                 printf '%s\n' "$c"
               done | jq -s '{TOOL_SERVER_CONNECTIONS: .}' >/tmp/upsert.json
@@ -144,8 +155,14 @@ spec:
                   || { echo "$url sends $size chars of tool schemas with every request, over {{ $maxSpecChars }}"; exit 1; }
               done
               for id in $(jq -r '.TOOL_SERVER_CONNECTIONS[] | select(.auth_type | startswith("oauth_2.1")) | .info.id' /tmp/upsert.json); do
-                code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_KEY" "$BASE_URL/oauth/clients/mcp:$id/authorize")
-                case "$code" in 3*) ;; *) echo "mcp:$id has no OAuth client (authorize returned $code)"; exit 1 ;; esac
+                set -- $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Authorization: Bearer $API_KEY" "$BASE_URL/oauth/clients/mcp:$id/authorize")
+                case "$1" in 3*) ;; *) echo "mcp:$id has no OAuth client (authorize returned $1)"; exit 1 ;; esac
+                if [ -n "$PUBLIC_URL" ]; then
+                  back=$(printf '%s' "${2:-}" | sed -n 's/.*[?&]redirect_uri=\([^&]*\).*/\1/p' | sed 's/+/ /g; s/%/\\x/g')
+                  back=$(printf '%b' "$back")
+                  [ "$back" = "$PUBLIC_URL/oauth/clients/mcp:$id/callback" ] \
+                    || { echo "mcp:$id sends people back to '$back', not $PUBLIC_URL/oauth/clients/mcp:$id/callback"; exit 1; }
+                fi
               done
               echo converged
           volumeMounts:
