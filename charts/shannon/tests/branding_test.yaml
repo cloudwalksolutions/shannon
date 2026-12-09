@@ -1,4 +1,4 @@
-suite: Shannon's own name and logos in place of Open WebUI's, behind one switch
+suite: an install's own name and logo in place of Open WebUI's, behind one switch
 templates:
   - branding.yaml
 values:
@@ -10,7 +10,7 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: ships Shannon's logo in every size Open WebUI serves, and its name
+  - it: shows Shannon's mark and name when branding is on with no logo of the install's own
     set:
       branding.enabled: true
     asserts:
@@ -20,23 +20,27 @@ tests:
       - equal:
           path: data.name
           value: Shannon
-      - exists:
-          path: binaryData["favicon.png"]
-      - exists:
-          path: binaryData["favicon.ico"]
-      - exists:
-          path: binaryData["favicon-96x96.png"]
-      - exists:
-          path: binaryData["apple-touch-icon.png"]
-      - exists:
+      - matchRegex:
           path: binaryData["logo.png"]
-      - exists:
-          path: binaryData["splash.png"]
-      - exists:
-          path: binaryData["splash-dark.png"]
-      - exists:
-          path: binaryData["web-app-manifest-192x192.png"]
-      - exists:
-          path: binaryData["web-app-manifest-512x512.png"]
-      - exists:
+          pattern: ^iVBOR
+      - matchRegex:
           path: data["favicon.svg"]
+          pattern: 'href="data:image/png;base64,iVBOR'
+
+  - it: shows the install's own logo, given as base64 over as many lines as it likes
+    set:
+      branding.enabled: true
+      branding.name: Acme
+      branding.logo: |
+        QUJD
+        REVG
+    asserts:
+      - equal:
+          path: data.name
+          value: Acme
+      - equal:
+          path: binaryData["logo.png"]
+          value: QUJDREVG
+      - matchRegex:
+          path: data["favicon.svg"]
+          pattern: 'href="data:image/png;base64,QUJDREVG"'

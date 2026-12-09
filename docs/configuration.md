@@ -11,7 +11,7 @@ Shannon's chart has two kinds of settings: its own, at the top level, and Open W
 
 ```sh
 helm upgrade --install shannon oci://ghcr.io/cloudwalksolutions/charts/shannon \
-  --version 0.2.10 -f values.yaml
+  --version 0.2.11 -f values.yaml
 ```
 
 ## Open WebUI
@@ -49,7 +49,7 @@ The ones most installs set:
 | `openWebui.projectMeta` | none | Settings every project's model shares. Its `suggestion_prompts` are written once and filled in per project: `{{ .name }}`, `{{ .key }}` and `{{ .repos }}`; a suggestion that comes out empty is left out |
 | `githubAppClientId` | off | The GitHub sign-in, with a GitHub App of your own |
 | `groups` | none | Groups to create, by email domain, for sharing models, tools and knowledge. The first is yours; a new chat for anyone in another group whose domain owns exactly one project opens on that project's model |
-| `branding.enabled`, `branding.name` | off, `Shannon` | Shannon's name and logo in place of Open WebUI's. See [Branding](#branding) |
+| `branding.enabled`, `branding.name`, `branding.logo` | off, `Shannon`, Shannon's mark | Your name and logo in place of Open WebUI's. See [Branding](#branding) |
 | `secretKeys` | none | The keys your Secret holds; a setting that names a missing one fails the install, not the pod |
 | `networkPolicies.cilium` | `false` | Adds Cilium network policies, on a cluster that runs Cilium |
 | `developerListCallers` | none | Under those policies, pods besides developers' terminals that may read the GitHub sign-in's list of developers, each as a set of pod labels |
@@ -57,8 +57,11 @@ The ones most installs set:
 
 ## Branding
 
-`branding.enabled` puts Shannon's name and logo in place of Open WebUI's: the browser tab, the
-sidebar, the sign-in page, the app icon, and the picture on a new chat. Open WebUI's license allows
+`branding.enabled` puts your name and logo in place of Open WebUI's: the browser tab, the sidebar,
+the sign-in page, the app icon, and the picture on a new chat. `branding.name` is the name, and
+`branding.logo` is the logo: one square PNG, base64-encoded, transparent where it should show the
+page behind it, at least 512 pixels across. Line breaks in it are ignored, so it can be wrapped
+with `base64 -b 76 logo.png`. Without one, it is Shannon's mark. Open WebUI's license allows
 this only when no more than 50 people have access in any 30 days, or with Open WebUI's written
 permission or an enterprise license. Above that, turn it off. Turning it off is that one value:
 the next upgrade restores Open WebUI's own name and logos.
