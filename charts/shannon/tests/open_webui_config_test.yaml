@@ -84,6 +84,61 @@ tests:
           path: data["models.json"]
           pattern: '\{"access_grants":\[\{"permission":"read","principal_id":"@@group:host.example@@","principal_type":"group"\},\{"permission":"read","principal_id":"@@group:acme.example@@","principal_type":"group"\}\],"base_model_id":"qwen3-14b-1m","id":"acme"'
 
+  - it: leaves the host alone, and clears a tenant with several projects back to the app's model
+    set:
+      groups: [host.example, acme.example]
+      jiraDomains: {ACME: acme.example, DINGHY: acme.example, OPS: host.example}
+      knowledge.projects.list:
+        - {key: ACME, name: Acme, repos: []}
+        - {key: DINGHY, name: Dinghy, repos: []}
+        - {key: OPS, name: Ops, repos: []}
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["group-defaults.json"]
+          value: '[{"default_models":[],"group":"@@group:acme.example@@"}]'
+
+  - it: opens a new chat for a tenant's people on that tenant's one project
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: data["group-defaults.json"]
+          value: '[{"default_models":["acme"],"group":"@@group:acme.example@@"}]'
+
+  - it: leaves out a suggestion that says nothing for a project, such as a repo question where there is no repo
+    set:
+      knowledge.projects.list:
+        - {key: ACME, name: Acme, repos: []}
+      openWebui.projectMeta.suggestion_prompts:
+        - title: ["What changed", "this week"]
+          content: "{{ with .repos }}What changed in {{ first . }} this week?{{ end }}"
+        - title: ["Onboard", "me"]
+          content: "I'm new to {{ .name }}"
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"suggestion_prompts":\[\{"content":"I''m new to Acme","title":\["Onboard","me"\]\}\]'
+
+  - it: words each project's suggestions for that project
+    set:
+      openWebui.projectMeta.suggestion_prompts:
+        - title: ["Groom", "a {{ .key }} story"]
+          content: "What changed in {{ first .repos }} this week?"
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["models.json"]
+          pattern: '"id":"acme",.*"suggestion_prompts":\[\{"content":"What changed in acme-inc/acme this week\?","title":\["Groom","a ACME story"\]\}\]'
+
   - it: sends background tasks to the model the app names, with its parameters
     set:
       openWebui.systemModel:

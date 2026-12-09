@@ -54,6 +54,20 @@
       "access_grants" $model.access_grants) -}}
 {{- end }}
 {{- range ($knowledge.projects | default dict).list }}
+{{- $project := merge (dict "Template" $.Template) . -}}
+{{- $projectMeta := deepCopy ($ow.projectMeta | default dict) -}}
+{{- with $projectMeta.suggestion_prompts }}
+{{- $suggestions := list -}}
+{{- range . }}
+{{- $content := tpl .content $project -}}
+{{- if $content }}
+{{- $title := list -}}
+{{- range .title }}{{ $title = append $title (tpl . $project) }}{{ end }}
+{{- $suggestions = append $suggestions (dict "title" $title "content" $content) -}}
+{{- end }}
+{{- end }}
+{{- $_ := set $projectMeta "suggestion_prompts" $suggestions -}}
+{{- end }}
 {{- $toolIds := $ow.projectToolIds | default list -}}
 {{- range .repos }}
 {{- $toolIds = append $toolIds (printf "server:mcp:github-%s" (splitList "/" . | first)) -}}
@@ -63,10 +77,21 @@
       "name" .name
       "meta" (merge (dict
         "knowledge" (concat (list .name) ($ow.projectKnowledge | default list) (.knowledge | default list))
-        "toolIds" ($toolIds | uniq)) $termMeta (deepCopy ($ow.projectMeta | default dict)))
-      "params" (dict "system" (tpl (required "openWebui.projectSystemPrompt is required" $ow.projectSystemPrompt) (merge (dict "Template" $.Template) .)))
+        "toolIds" ($toolIds | uniq)) $termMeta $projectMeta)
+      "params" (dict "system" (tpl (required "openWebui.projectSystemPrompt is required" $ow.projectSystemPrompt) $project))
       "base_model_id" $model.base_model_id
       "access_grants" (include "shannon.groupGrants" (dict "root" $ "domains" (list (include "shannon.jiraDomain" (dict "root" $ "key" .key)))) | fromJsonArray)) -}}
+{{- end }}
+{{- $projectsByDomain := dict -}}
+{{- range $project := ($knowledge.projects | default dict).list }}
+{{- with include "shannon.jiraDomain" (dict "root" $ "key" $project.key) }}
+{{- $_ := set $projectsByDomain . (append (get $projectsByDomain . | default list) (lower $project.key)) -}}
+{{- end }}
+{{- end }}
+{{- $groupDefaults := list -}}
+{{- range $domain := include "shannon.groups" . | fromJsonArray | rest }}
+{{- $projects := get $projectsByDomain $domain | default list -}}
+{{- $groupDefaults = append $groupDefaults (dict "group" (printf "@@group:%s@@" $domain) "default_models" (ternary $projects list (eq (len $projects) 1))) -}}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap
@@ -80,6 +105,7 @@ data:
   prompts.json: {{ toJson $prompts | quote }}
   defaults.json: {{ toJson (merge (dict "DEFAULT_MODEL_METADATA" nil "DEFAULT_MODEL_PARAMS" nil "MODEL_ORDER_LIST" $order) (required "openWebui.defaults is required" $ow.defaults)) | quote }}
   groups.json: {{ include "shannon.groups" . | quote }}
+  group-defaults.json: {{ toJson $groupDefaults | quote }}
   groups.sh: |
 {{ .Files.Get "files/groups.sh" | indent 4 }}
   open-webui.sh: |
@@ -239,6 +265,12 @@ spec:
                 {{- end }}
                 | api /auths/admin/config -X POST --data @- >/dev/null
               api /configs/models -X POST --data @"$c/defaults.json" >/dev/null
+              sh "$c/groups.sh" resolve "$c/group-defaults.json" /tmp/group-defaults.json
+              jq -c '.[]' /tmp/group-defaults.json | while read -r g; do
+                id=$(printf '%s' "$g" | jq -r .group)
+                api "/groups/id/$id" | jq --argjson g "$g" '{name, description, data: {config: {default_models: $g.default_models}}}' \
+                  | api "/groups/id/$id/update" -X POST --data @- >/dev/null
+              done
               api /prompts/ >/tmp/prompts.json
               jq -c '.[]' "$c/prompts.json" | while read -r prompt; do
                 id=$(jq -r --argjson p "$prompt" '.[] | select(.command == $p.command) | .id' /tmp/prompts.json)
@@ -298,6 +330,11 @@ spec:
                 || { echo "admin settings did not take"; exit 1; }
               {{- end }}
               api /configs/models | jq -e --slurpfile want "$c/defaults.json" '. as $have | $want[0] | with_entries(select(.value != null)) | to_entries | all(.value == $have[.key])' >/dev/null
+              jq -c '.[]' /tmp/group-defaults.json | while read -r g; do
+                api "/groups/id/$(printf '%s' "$g" | jq -r .group)" \
+                  | jq -e --argjson g "$g" '(.data.config.default_models // []) == $g.default_models' >/dev/null \
+                  || { echo "group $(printf '%s' "$g" | jq -r .group) does not open new chats on $(printf '%s' "$g" | jq -c .default_models)"; exit 1; }
+              done
               api /prompts/ | jq -e --slurpfile want "$c/prompts.json" '. as $have | $want[0] | all(. as $w | $have | any(.command == $w.command and .content == $w.content))' >/dev/null
               echo converged
           volumeMounts:
