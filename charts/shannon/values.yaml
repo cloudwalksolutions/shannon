@@ -69,6 +69,9 @@ open-webui:
   extraEnvVars:
     - name: ENABLE_API_KEYS
       value: "true"
+  commonEnvVars:
+    - name: ENABLE_STAR_SESSIONS_MIDDLEWARE
+      value: "true"
   ollama:
     enabled: false
   pipelines:
@@ -80,6 +83,6 @@ open-webui:
     periodSeconds: 10
     failureThreshold: 60
   websocket:
-    manager: ""
+    manager: redis
     redis:
-      enabled: false
+      enabled: true

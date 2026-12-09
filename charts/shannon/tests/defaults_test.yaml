@@ -190,11 +190,29 @@ tests:
           path: spec.template.spec.containers[0].command[2]
           pattern: '--arg url "http://llm\.example/v1"'
 
-  - it: runs no Redis, which one Open WebUI replica has no use for
-    template: charts/open-webui/templates/websocket-redis.yaml
+  - it: keeps a connector's sign-in on the server, so it survives a full cookie or a phone app finishing the login
+    template: charts/open-webui/templates/workload-manager.yaml
     asserts:
-      - hasDocuments:
-          count: 0
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ENABLE_STAR_SESSIONS_MIDDLEWARE
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_URL
+            value: redis://team-ai-open-webui-redis.NAMESPACE.svc.cluster.local:6379/0
+
+  - it: runs the Redis those sign-ins are kept in
+    template: charts/open-webui/templates/websocket-redis.yaml
+    documentSelector:
+      path: kind
+      value: Service
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-ai-open-webui-redis
 
   - it: creates no Cilium policy on a cluster that may not run Cilium
     values:
