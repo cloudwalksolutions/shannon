@@ -129,14 +129,15 @@ spec:
               jq -c '.TOOL_SERVER_CONNECTIONS[]' /tmp/connections.json | while read -r c; do
                 if printf '%s' "$c" | jq -e '.auth_type | startswith("oauth_2.1")' >/dev/null; then
                   id=$(printf '%s' "$c" | jq -r .info.id)
-                  blob=$(jq -r --arg id "$id" --arg u "$PUBLIC_URL" \
-                    '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id and (.info.registered_for // "") == $u) | .info.oauth_client_info // empty' /tmp/existing.json)
+                  callback="$PUBLIC_URL/oauth/clients/mcp:$id/callback"
+                  blob=$(jq -r --arg id "$id" --arg cb "$callback" \
+                    '.TOOL_SERVER_CONNECTIONS[] | select(.info.id == $id and (.info.registered_for // "") == $cb) | .info.oauth_client_info // empty' /tmp/existing.json)
                   if [ -z "$blob" ]; then
-                    blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: (.info.oauth_client_id // .info.id),
+                    blob=$(printf '%s' "$c" | jq '{url: (.url + .path), client_id: .info.id,
                           client_secret: .info.oauth_client_secret, oauth_scope: .info.oauth_scope, auth_type}' \
                       | api "/configs/oauth/clients/register?type=mcp" -X POST --data @- | jq -er .oauth_client_info)
                   fi
-                  c=$(printf '%s' "$c" | jq --arg b "$blob" --arg u "$PUBLIC_URL" '.info.oauth_client_info = $b | .info.registered_for = $u')
+                  c=$(printf '%s' "$c" | jq --arg b "$blob" --arg cb "$callback" '.info.oauth_client_info = $b | .info.registered_for = $cb')
                 fi
                 printf '%s\n' "$c"
               done | jq -s '{TOOL_SERVER_CONNECTIONS: .}' >/tmp/upsert.json
