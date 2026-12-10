@@ -1,9 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { marked } from "marked";
+import { Marked, Renderer } from "marked";
 
 const directory = path.join(process.cwd(), "..", "docs");
+
+const marked = new Marked({
+  renderer: {
+    link(token) {
+      const html = Renderer.prototype.link.call(this, token);
+      if (!/^https?:\/\//.test(token.href)) return html;
+      return html.replace("<a ", '<a target="_blank" rel="noopener noreferrer" ');
+    },
+  },
+});
 
 export type Doc = { slug: string; title: string; description: string; order: number; html: string };
 
