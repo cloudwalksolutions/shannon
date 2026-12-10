@@ -18,6 +18,8 @@ ours runs on, with thanks to everyone who builds and maintains them.
 | [SearXNG](https://github.com/searxng/searxng) | The private search engine behind web search. |
 | [ComfyUI](https://github.com/comfyanonymous/ComfyUI) | Image generation, when you name one. |
 | [Helm](https://helm.sh) and [Kubernetes](https://kubernetes.io) | What the one install command runs on. |
+| [Go](https://go.dev) | The language its GitHub proxy is written in. |
+| [Bash](https://www.gnu.org/software/bash/) | The scripts the charts run at install. |
 
 ## shannon-cli
 
@@ -29,6 +31,8 @@ ours runs on, with thanks to everyone who builds and maintains them.
 | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Driving a browser from a session. |
 | [lazygit](https://github.com/jesseduffield/lazygit) | Git, two keys away in devloop. |
 | [Claude Code](https://claude.com/claude-code) | The agent a session can hand a task to. |
+| [Go](https://go.dev) | The language the `shannon` command is written in. |
+| [TypeScript](https://www.typescriptlang.org) | The language the agent and devloop are written in. |
 
 ## cllm and llm-server
 
@@ -42,6 +46,9 @@ ours runs on, with thanks to everyone who builds and maintains them.
 | [ffmpeg](https://ffmpeg.org) | Decoding the pictures and video the models read. |
 | [Ollama](https://ollama.com) | An alternative server its installer can set up. |
 | [k6](https://k6.io) | The load test the benchmark runs. |
+| [Go](https://go.dev) | The language cllm is written in. |
+| [Bash](https://www.gnu.org/software/bash/) | The scripts that install and deploy the server. |
+| [Python](https://www.python.org) | The ComfyUI tools and the client library. |
 
 ## tars
 
@@ -52,17 +59,10 @@ ours runs on, with thanks to everyone who builds and maintains them.
 | [Byobu](https://www.byobu.org) | The terminal sessions it manages, one per project. |
 | [Oh My Zsh](https://ohmyz.sh) and [Powerlevel10k](https://github.com/romkatv/powerlevel10k) | The shell it sets up. |
 | [Nerd Fonts](https://www.nerdfonts.com) | The Hack font it installs for the terminal. |
+| [Go](https://go.dev) | The language tars is written in. |
+| [Lua](https://www.lua.org) | The language of the Neovim setup it installs. |
 
 ## This site
 
-[Next.js](https://nextjs.org), built with [yarn](https://yarnpkg.com).
-
-## The languages they are written in
-
-| Language | What we write in it |
-|----------|---------------------|
-| [Go](https://go.dev) | The heart of all four: shannon's GitHub proxy, shannon-cli, llm-server and tars. |
-| [TypeScript](https://www.typescriptlang.org) | shannon-cli's sessions and this site. |
-| [Bash](https://www.gnu.org/software/bash/) | The scripts the charts run at install, and llm-server's setup. |
-| [Python](https://www.python.org) | llm-server's ComfyUI tools and its client library. |
-| [Lua](https://www.lua.org) | The Neovim setup tars installs. |
+[Next.js](https://nextjs.org) and [TypeScript](https://www.typescriptlang.org), built with
+[yarn](https://yarnpkg.com).
