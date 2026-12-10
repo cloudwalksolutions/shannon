@@ -56,3 +56,13 @@ ours runs on, with thanks to everyone who builds and maintains them.
 ## This site
 
 [Next.js](https://nextjs.org), built with [yarn](https://yarnpkg.com).
+
+## The languages they are written in
+
+| Language | What we write in it |
+|----------|---------------------|
+| [Go](https://go.dev) | The heart of all four: shannon's GitHub proxy, shannon-cli, llm-server and tars. |
+| [TypeScript](https://www.typescriptlang.org) | shannon-cli's sessions and this site. |
+| [Bash](https://www.gnu.org/software/bash/) | The scripts the charts run at install, and llm-server's setup. |
+| [Python](https://www.python.org) | llm-server's ComfyUI tools and its client library. |
+| [Lua](https://www.lua.org) | The Neovim setup tars installs. |
