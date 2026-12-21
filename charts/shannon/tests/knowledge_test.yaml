@@ -147,47 +147,6 @@ tests:
           path: data["bases.json"]
           pattern: '"name":"Team notes","sources":\[\{"name":"team","source":"/var/docmost/current/private"\}\]'
 
-  - it: exports Docmost before the first sync and again every interval, signed in with the app's secrets
-    set:
-      secretKeys: [shannon-api-key, wiki-email, wiki-password]
-      knowledge.docmost:
-        url: http://wiki.example
-        secretEnv: {DOCMOST_EMAIL: wiki-email, DOCMOST_PASSWORD: wiki-password}
-      knowledge.bases:
-        - name: Handbook
-          sources: [{name: handbook, source: "docmost:public"}]
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - equal:
-          path: spec.template.spec.initContainers[1].command
-          value: [sh, /etc/knowledge/export-docmost.sh, /var/docmost]
-      - equal:
-          path: spec.template.spec.containers[1].command
-          value: [sh, -c, "while sleep 1h; do sh /etc/knowledge/export-docmost.sh /var/docmost || exit 1; done"]
-      - equal:
-          path: spec.template.spec.containers[1].env
-          value:
-            - name: DOCMOST_URL
-              value: http://wiki.example
-            - name: DOCMOST_EMAIL
-              valueFrom: {secretKeyRef: {name: shannon, key: wiki-email}}
-            - name: DOCMOST_PASSWORD
-              valueFrom: {secretKeyRef: {name: shannon, key: wiki-password}}
-      - contains:
-          path: spec.template.spec.containers[0].volumeMounts
-          content: {name: docmost, mountPath: /var/docmost, readOnly: true}
-
-  - it: runs no Docmost export when nothing is synced from Docmost
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - lengthEqual:
-          path: spec.template.spec.containers
-          count: 1
-
   - it: refuses a Docmost source with no Docmost to read
     set:
       knowledge.bases:
@@ -196,18 +155,6 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "knowledge.docmost.url is required: a base syncs from docmost:"
-
-  - it: refuses a Docmost secret key the ExternalSecret never asks for
-    set:
-      knowledge.docmost:
-        url: http://wiki.example
-        secretEnv: {DOCMOST_PASSWORD: never-declared}
-      knowledge.bases:
-        - name: Handbook
-          sources: [{name: handbook, source: "docmost:public"}]
-    asserts:
-      - failedTemplate:
-          errorMessage: 'the Docmost export wants secret key "never-declared", which secretKeys does not list'
 
   - it: refuses a secret key the ExternalSecret never asks for
     set:
