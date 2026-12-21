@@ -17,6 +17,20 @@
 {{- end }}
 {{- end }}
 {{- end }}
+{{- $docmost := dict -}}
+{{- range $kn.bases }}
+{{- range .sources }}
+{{- if hasPrefix "docmost:" .source }}
+{{- $docmost = $kn.docmost | default dict -}}
+{{- $_ := required "knowledge.docmost.url is required: a base syncs from docmost:" $docmost.url -}}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- range $env, $key := $docmost.secretEnv }}
+{{- if not (has $key $declared) }}
+{{- fail (printf "the Docmost export wants secret key %q, which secretKeys does not list" $key) }}
+{{- end }}
+{{- end }}
 {{- $data := include "shannon.knowledge-data" . -}}
 apiVersion: v1
 kind: ConfigMap
@@ -28,6 +42,8 @@ data:
 {{ $data | indent 2 }}
   open-webui.sh: |
 {{ .Files.Get "files/open-webui.sh" | indent 4 }}
+  export-docmost.sh: |
+{{ .Files.Get "files/export-docmost.sh" | indent 4 }}
 
 ---
 apiVersion: apps/v1
@@ -77,6 +93,11 @@ spec:
               mountPath: /etc/knowledge
             - name: oikb-config
               mountPath: /etc/oikb
+        {{- if $docmost }}
+        - name: export-docmost-first
+          command: [sh, /etc/knowledge/export-docmost.sh, {{ include "shannon.docmostExport" . }}]
+          {{- include "shannon.docmostExporter" (dict "root" . "docmost" $docmost "code" $code) | nindent 10 }}
+        {{- end }}
       containers:
         - name: oikb
           image: {{ required "knowledge.oikb.image is required" $oikb.image }}
@@ -112,6 +133,11 @@ spec:
               mountPath: /etc/oikb
             - name: home
               mountPath: /home/oikb
+            {{- if $docmost }}
+            - name: docmost
+              mountPath: {{ include "shannon.docmostExport" . }}
+              readOnly: true
+            {{- end }}
           resources:
             requests:
               cpu: 50m
@@ -124,7 +150,16 @@ spec:
             runAsUser: 65532
             capabilities:
               drop: [ALL]
+        {{- if $docmost }}
+        - name: export-docmost
+          command: [sh, -c, "while sleep {{ $kn.interval }}; do sh /etc/knowledge/export-docmost.sh {{ include "shannon.docmostExport" . }} || exit 1; done"]
+          {{- include "shannon.docmostExporter" (dict "root" . "docmost" $docmost "code" $code) | nindent 10 }}
+        {{- end }}
       volumes:
+        {{- if $docmost }}
+        - name: docmost
+          emptyDir: {}
+        {{- end }}
         - name: knowledge
           configMap:
             name: {{ $code }}-knowledge

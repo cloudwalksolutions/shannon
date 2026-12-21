@@ -45,7 +45,7 @@ The ones most installs set:
 | `toolServers.connections` | none | MCP and OpenAPI tool servers |
 | `services` | none | Extra containers to run beside Shannon, such as an MCP server |
 | `terminals.connections` | none | Terminals you run yourself |
-| `knowledge` | off | Knowledge bases synced from Confluence, Jira and repositories. Each of `knowledge.projects.list` gets a model of its own |
+| `knowledge` | off | Knowledge bases synced from Confluence, Docmost, Jira and repositories. Each of `knowledge.projects.list` gets a model of its own |
 | `openWebui.projectMeta` | none | Settings every project's model shares. Its `suggestion_prompts` are written once and filled in per project: `{{ .name }}`, `{{ .key }}` and `{{ .repos }}`; a suggestion that comes out empty is left out |
 | `githubAppClientId` | off | The GitHub sign-in, with a GitHub App of your own |
 | `groups` | none | Groups to create, by email domain, for sharing models, tools and knowledge. The first is yours; a new chat for anyone in another group whose domain owns exactly one project opens on that project's model |

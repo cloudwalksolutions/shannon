@@ -92,7 +92,7 @@ what each part reads.
 
 ## Knowledge bases
 
-Shannon keeps knowledge bases in sync from Confluence, Jira and the docs in your repositories,
+Shannon keeps knowledge bases in sync from Confluence, Docmost, Jira and the docs in your repositories,
 and can give each project a model of its own that knows them:
 
 ```yaml
@@ -108,6 +108,37 @@ knowledge:
 
 Credentials for each source come from the release's Secret, named under
 `knowledge.oikb.secretEnv`.
+
+### Docmost
+
+A Docmost wiki syncs through an account of its own, since Docmost's community edition has no
+API keys. Shannon signs in as that account and reads every space the account is a member of:
+
+```yaml
+knowledge:
+  docmost:
+    url: https://wiki.example
+    secretEnv:
+      DOCMOST_EMAIL: wiki-reader-email
+      DOCMOST_PASSWORD: wiki-reader-password
+  bases:
+    - name: Handbook
+      everyone: true
+      sources:
+        - name: handbook
+          source: docmost:public
+    - name: Team notes
+      sources:
+        - name: team-notes
+          source: docmost:private
+```
+
+`docmost:public` is every space published to the web, and `docmost:private` every other space
+the account is in. Reader on a space is enough. What reaches a knowledge base is decided in
+Docmost, by which spaces the account is added to, so adding a space needs no change here.
+
+The account must be in at least one published space. Without one the export stops, so that
+unpublishing a space by mistake cannot quietly empty the public knowledge base.
 
 ## More tools
 
