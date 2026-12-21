@@ -124,6 +124,38 @@ tests:
             name: OPEN_WEBUI_URL
             value: http://shannon-open-webui
 
+  - it: syncs a Docmost source from the folder its pages are exported to
+    set:
+      secretKeys: [shannon-api-key, wiki-email, wiki-password]
+      knowledge.docmost:
+        url: http://wiki.example
+        secretEnv: {DOCMOST_EMAIL: wiki-email, DOCMOST_PASSWORD: wiki-password}
+      knowledge.bases:
+        - name: Handbook
+          everyone: true
+          sources: [{name: handbook, source: "docmost:public"}]
+        - name: Team notes
+          sources: [{name: team, source: "docmost:private"}]
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '"name":"Handbook","sources":\[\{"name":"handbook","source":"/var/docmost/current/public"\}\]'
+      - matchRegex:
+          path: data["bases.json"]
+          pattern: '"name":"Team notes","sources":\[\{"name":"team","source":"/var/docmost/current/private"\}\]'
+
+  - it: refuses a Docmost source with no Docmost to read
+    set:
+      knowledge.bases:
+        - name: Handbook
+          sources: [{name: handbook, source: "docmost:public"}]
+    asserts:
+      - failedTemplate:
+          errorMessage: "knowledge.docmost.url is required: a base syncs from docmost:"
+
   - it: refuses a secret key the ExternalSecret never asks for
     set:
       knowledge.oikb.secretEnv:

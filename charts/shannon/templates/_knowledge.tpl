@@ -1,3 +1,38 @@
+{{- define "shannon.docmostExport" -}}
+/var/docmost
+{{- end -}}
+
+{{- define "shannon.docmostExporter" -}}
+image: {{ include "shannon.curlJqImage" .root }}
+env:
+  - name: DOCMOST_URL
+    value: {{ .docmost.url }}
+  {{- range $env, $key := .docmost.secretEnv }}
+  - name: {{ $env }}
+    valueFrom:
+      secretKeyRef:
+        name: {{ $.code }}
+        key: {{ $key }}
+  {{- end }}
+volumeMounts:
+  - name: knowledge
+    mountPath: /etc/knowledge
+  - name: docmost
+    mountPath: {{ include "shannon.docmostExport" .root }}
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  runAsUser: 65532
+  capabilities:
+    drop: [ALL]
+{{- end -}}
+
 {{- define "shannon.knowledge-data" -}}
 {{- $kn := .Values.knowledge -}}
 {{- $bases := list -}}
@@ -20,6 +55,9 @@
 {{- if and $github (hasPrefix "github:" .source) }}
 {{- $owner := .source | trimPrefix "github:" | splitList "/" | first -}}
 {{- $_ := set $source "auth" (dict "token" (printf "${%s}" (include "shannon.github-token-env" $owner))) -}}
+{{- end }}
+{{- if hasPrefix "docmost:" .source }}
+{{- $_ := set $source "source" (printf "%s/current/%s" (include "shannon.docmostExport" $) (trimPrefix "docmost:" .source)) -}}
 {{- end }}
 {{- $sources = append $sources $source -}}
 {{- end }}
