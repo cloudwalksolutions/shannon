@@ -35,6 +35,10 @@ anything a stand-in server must answer on its own before a full run.
 
 `images/open-terminal` is 3 GB; its test runs in CI. Build it locally only to change it.
 
+Which tool the model reaches for cannot be a test: it takes a real model, and the answer varies
+from try to try. It is QA'd with the `live-qa` skill, on a local install against a model of your
+own, before a change to which tools a model is offered, the system prompt or the model's settings.
+
 ## How to work here
 
 - **Test first, one at a time.** Write one failing test, run it, read why it fails, then write

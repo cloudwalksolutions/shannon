@@ -1,0 +1,11 @@
+toolServers:
+  maxSpecChars: 40000
+  connections:
+    - url: http://acme:8000
+      path: /mcp
+      type: mcp
+      auth_type: none
+      everyone: true
+      info:
+        id: acme
+        name: Acme
