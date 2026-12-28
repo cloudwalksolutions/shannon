@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acme
+data:
+  serve.py: |
+    from mcp.server.mcpserver import MCPServer
+    from starlette.responses import PlainTextResponse
+
+    server = MCPServer("acme-stand-in")
+
+
+    @server.tool()
+    def list_orders() -> list[str]:
+        """List the orders customers placed in Acme's shop."""
+        return ["order-1", "order-2"]
+
+
+    @server.tool()
+    def search_orders(query: str) -> list[str]:
+        """Search the orders customers placed in Acme's shop by customer or product."""
+        return [f"order matching {query}"]
+
+
+    @server.tool()
+    def read_order(order: str) -> str:
+        """Read one order from Acme's shop: what was bought, by whom and when."""
+        return f"{order}: one anvil, bought by ada"
+
+
+    @server.tool()
+    def list_files() -> list[str]:
+        """List the files attached to Acme's orders."""
+        return ["invoice-1.pdf"]
+
+
+    @server.custom_route("/ready", methods=["GET"])
+    async def ready(request):
+        return PlainTextResponse("ready")
+
+
+    server.run("streamable-http", host="0.0.0.0", port=8000, streamable_http_path="/mcp")
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acme
+spec:
+  selector:
+    matchLabels:
+      app: acme
+  template:
+    metadata:
+      labels:
+        app: acme
+    spec:
+      containers:
+        - name: acme
+          image: ghcr.io/open-webui/open-webui:0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
+          command: [python, /srv/serve.py]
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+          volumeMounts:
+            - name: script
+              mountPath: /srv
+      volumes:
+        - name: script
+          configMap:
+            name: acme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: acme
+spec:
+  selector:
+    app: acme
+  ports:
+    - port: 8000
