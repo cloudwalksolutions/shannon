@@ -64,11 +64,12 @@ the chat and can call ComfyUI's tools:
 ```yaml
 comfyui:
   url: https://comfyui.example.io
-  apiKeyKey: comfyui-api-key
-  mcpKeyKey: comfyui-mcp-key
+  apiKey: <key>
+  mcpKey: <key>
 ```
 
-The two keys name entries in a Secret called after the release, which you create:
+To keep the keys out of your values, set `apiKeyKey` and `mcpKeyKey` instead: each names an entry
+in a Secret called after the release, which you create:
 
 ```sh
 kubectl create secret generic shannon \
@@ -142,32 +143,48 @@ unpublishing a space by mistake cannot quietly empty the public knowledge base.
 
 ## More tools
 
-Any MCP or OpenAPI tool server joins Shannon under `toolServers.connections`, and any container
-your tools need runs beside it under `services`. See
+Three tool servers many teams use are a switch each. Every person signs in to them as themselves,
+from the chat's tool menu:
+
+```yaml
+toolServers:
+  atlassian:
+    enabled: true
+  flowsavvy:
+    enabled: true
+  googleCalendar:
+    enabled: true
+    clientId: <your Google OAuth client's id>
+    clientSecret: <its secret>
+```
+
+Google Calendar needs an OAuth client of your own, whose redirect URI is
+`https://<your host>/oauth/clients/mcp:google-calendar/callback`. `clientSecretKey` in place of
+`clientSecret` names an entry in the release's Secret, to keep the secret out of your values.
+
+Any other MCP or OpenAPI tool server joins Shannon under `toolServers.connections`, and any
+container your tools need runs beside it under `services`. See
 [Configuration](/docs/configuration/).
 
-Each person signs in to an MCP server that asks for it, as themselves, from the chat's tool menu.
-A server that registers clients on its own needs only `auth_type: oauth_2.1`. One that doesn't,
-such as Google's, takes `oauth_2.1_static` and the OAuth client you made for it, read from the
-release's Secret:
+A server that registers clients on its own needs only `auth_type: oauth_2.1`. One that doesn't
+takes `oauth_2.1_static` and the OAuth client you made for it, read from the release's Secret:
 
 ```yaml
 toolServers:
   secretEnv:
-    CALENDAR_CLIENT_ID: calendar-client-id
-    CALENDAR_CLIENT_SECRET: calendar-client-secret
+    ORDERS_CLIENT_ID: orders-client-id
+    ORDERS_CLIENT_SECRET: orders-client-secret
   connections:
-    - url: https://calendarmcp.googleapis.com
-      path: /mcp/v1
+    - url: https://orders.example.io
+      path: /mcp
       type: mcp
       auth_type: oauth_2.1_static
       everyone: true
       info:
-        id: google-calendar
-        name: Google Calendar
-        oauth_client_id: "@@CALENDAR_CLIENT_ID@@"
-        oauth_client_secret: "@@CALENDAR_CLIENT_SECRET@@"
-        oauth_scope: https://www.googleapis.com/auth/calendar.events
+        id: orders
+        name: Orders
+        oauth_client_id: "@@ORDERS_CLIENT_ID@@"
+        oauth_client_secret: "@@ORDERS_CLIENT_SECRET@@"
 ```
 
 The client's redirect URI is `https://<your host>/oauth/clients/mcp:<info.id>/callback`.

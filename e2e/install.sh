@@ -113,10 +113,8 @@ jq -e '.ENABLE_IMAGE_GENERATION and any(.IMAGE_CONNECTIONS[]; .url == "http://co
   && ok "naming a ComfyUI turns on image generation and its tools, both checked against that server" \
   || { show_pods; die "a ComfyUI was set, but Open WebUI has images '$images' and tools '$tools'"; }
 
-kubectl create secret generic llm --from-literal=api-key=stand-in-key >/dev/null
 helm upgrade shannon "$CHARTS/shannon" --reuse-values \
-  --set open-webui.openaiApiKeyExistingSecret=llm \
-  --set open-webui.openaiApiKeyExistingSecretKey=api-key \
+  --set llm.apiKey=stand-in-key \
   --set open-webui.ingress.enabled=true \
   --set open-webui.ingress.class=traefik \
   --set open-webui.ingress.host=shannon.example.io \
@@ -126,8 +124,8 @@ reach_open_webui
 answer="$(curl -sS "$url/api/chat/completions" -H "Authorization: Bearer $api_key" -H 'Content-Type: application/json' \
   --data '{"model": "shannon", "stream": false, "messages": [{"role": "user", "content": "hello"}]}')"
 [[ "$(jq -r '.choices[0].message.content' <<<"$answer" 2>/dev/null)" == "stand-in heard: hello, from a caller holding the key" ]] \
-  && ok "the LLM server's API key, named in a Secret as the guide says, is the one Shannon calls it with" \
-  || { show_pods; die "Shannon did not call the LLM server with the key from the Secret: $answer"; }
+  && ok "the LLM server's API key, given at install as the guide says, is the one Shannon calls it with" \
+  || { show_pods; die "Shannon did not call the LLM server with the key given at install: $answer"; }
 
 host="$(kubectl get ingress shannon-open-webui -o jsonpath='{.spec.rules[0].host}' 2>&1)"
 [[ "$host" == shannon.example.io ]] && ok "the guide's ingress settings serve Shannon at the hostname given" \

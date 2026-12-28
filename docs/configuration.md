@@ -23,7 +23,8 @@ The ones most installs set:
 | Setting | What it does |
 |---|---|
 | `open-webui.openaiBaseApiUrl` | Your model server's OpenAI-compatible address, ending in `/v1` |
-| `open-webui.openaiApiKeyExistingSecret`, `...SecretKey` | A Secret and key holding that server's API key |
+| `llm.apiKey` | That server's API key, which Shannon keeps in a Secret |
+| `open-webui.openaiApiKeyExistingSecret`, `...SecretKey` | A Secret and key of your own holding that key, in place of `llm.apiKey` |
 | `open-webui.ingress` | `enabled`, `class`, `host`, `tls` and `annotations` for serving Shannon at a hostname |
 | `open-webui.persistence.size` | The size of the volume chats and files are kept on |
 | `open-webui.extraEnvVars` | Any Open WebUI environment variable, such as `DATABASE_URL` for Postgres |
@@ -41,8 +42,11 @@ The ones most installs set:
 | `openWebui.prompts` | none | Slash commands everyone gets |
 | `searxng.enabled` | `true` | Installs a private search engine and points web search at it |
 | `terminal.enabled`, `terminal.image` | `true`, Shannon's image | The shared terminal that runs code |
-| `comfyui.url`, `apiKeyKey`, `mcpKeyKey` | off | Image generation and ComfyUI's tools |
-| `toolServers.connections` | none | MCP and OpenAPI tool servers |
+| `comfyui.url`, `apiKey`, `mcpKey` | off | Image generation and ComfyUI's tools. `apiKeyKey` and `mcpKeyKey` name entries in your Secret instead |
+| `toolServers.atlassian.enabled` | `false` | Jira and Confluence, each person signed in as themselves |
+| `toolServers.flowsavvy.enabled` | `false` | FlowSavvy tasks and schedule, likewise |
+| `toolServers.googleCalendar.enabled`, `clientId`, `clientSecret` | `false` | Google Calendar, through a Google OAuth client of your own. `clientSecretKey` names an entry in your Secret instead |
+| `toolServers.connections` | none | Any other MCP or OpenAPI tool server |
 | `services` | none | Extra containers to run beside Shannon, such as an MCP server |
 | `terminals.connections` | none | Terminals you run yourself |
 | `knowledge` | off | Knowledge bases synced from Confluence, Docmost, Jira and repositories. Each of `knowledge.projects.list` gets a model of its own |

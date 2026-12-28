@@ -1,0 +1,55 @@
+suite: the tool servers many teams use, one switch each
+release:
+  name: team-ai
+templates:
+  - tool-servers.yaml
+tests:
+  - it: offers Atlassian's tools, and nothing nobody asked for, when Atlassian is switched on
+    set:
+      toolServers.atlassian.enabled: true
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"auth_type": "oauth_2\.1"[\s\S]*"id": "atlassian"[\s\S]*"url": "https://mcp\.atlassian\.com/v2/mcp"'
+      - notMatchRegex:
+          path: data["connections.json"]
+          pattern: flowsavvy|googleapis
+
+  - it: offers FlowSavvy's tools when FlowSavvy is switched on
+    set:
+      toolServers.flowsavvy.enabled: true
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"auth_type": "oauth_2\.1"[\s\S]*"id": "flowsavvy"[\s\S]*"url": "https://my\.flowsavvy\.app/mcp"'
+
+  - it: offers Google Calendar with the team's own Google client, its secret kept out of the settings anyone can read
+    set:
+      toolServers.googleCalendar:
+        enabled: true
+        clientId: 1234.apps.googleusercontent.example
+        clientSecret: made-up-client-secret
+    asserts:
+      - matchRegex:
+          path: data["connections.json"]
+          pattern: '"oauth_client_id": "1234\.apps\.googleusercontent\.example"[\s\S]*"oauth_client_secret": "@@GOOGLE_CALENDAR_CLIENT_SECRET@@"[\s\S]*"url": "https://calendarmcp\.googleapis\.com/mcp/v1"'
+        documentSelector:
+          path: kind
+          value: ConfigMap
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GOOGLE_CALENDAR_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-keys
+                key: google-calendar-client-secret
+        documentSelector:
+          path: kind
+          value: Job

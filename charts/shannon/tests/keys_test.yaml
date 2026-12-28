@@ -1,0 +1,63 @@
+suite: keys given at install, kept in a Secret the chart writes
+release:
+  name: team-ai
+tests:
+  - it: calls the LLM server with a key given at install, read from the Secret
+    set:
+      open-webui.openaiBaseApiUrl: https://llm.example.io/v1
+      llm.apiKey: made-up-llm-key
+    asserts:
+      - equal:
+          path: stringData["llm-api-key"]
+          value: made-up-llm-key
+        template: keys.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LLM_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-keys
+                key: llm-api-key
+        template: open-webui-config.yaml
+        documentSelector:
+          path: kind
+          value: Job
+
+  - it: reaches ComfyUI with keys given at install, read from the Secret
+    set:
+      comfyui:
+        url: https://comfyui.example.io
+        apiKey: made-up-comfyui-key
+        mcpKey: made-up-mcp-key
+    asserts:
+      - equal:
+          path: stringData
+          value:
+            comfyui-api-key: made-up-comfyui-key
+            comfyui-mcp-key: made-up-mcp-key
+        template: keys.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMAGE_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-keys
+                key: comfyui-api-key
+        template: open-webui-config.yaml
+        documentSelector:
+          path: kind
+          value: Job
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMFYUI_MCP_KEY
+            valueFrom:
+              secretKeyRef:
+                name: team-ai-keys
+                key: comfyui-mcp-key
+        template: tool-servers.yaml
+        documentSelector:
+          path: kind
+          value: Job

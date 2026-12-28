@@ -10,7 +10,7 @@ Live QA for Shannon's tool choice: $ARGUMENTS
    was offered, so a model that wants a tool hidden behind search names the nearest one it can
    call, while Ollama lets the hidden name through and shows nothing wrong. `LLM_URL` is the
    server's `/v1` address as the cluster reaches it and `LLM_MODEL` a model it serves.
-   `LLM_API_KEY` comes from the person's environment and only the first `qa-up.sh` needs it; when
+   `LLM_API_KEY`, when the server wants a key, comes from the person's environment; when
    it is missing, report blocked and say so. Never print it, and never read it from a file.
 2. **The install.** The first argument is a Helm values file holding only the settings under QA:
    the model, `openWebui.chatConfig`, `openWebui.defaults`. Never write a private install's
