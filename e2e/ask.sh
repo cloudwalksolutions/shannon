@@ -48,7 +48,7 @@ for _ in $(seq "$tries"); do
   ask_in "$chat" || { echo "(Shannon refused the question)"; continue; }
   waited=0
   until answer="$(read_answer "$chat")" && jq -e '.done == true' <<<"$answer" >/dev/null; do
-    [[ $waited -lt $patience ]] || break
+    [[ $waited -lt $patience ]] || { api "/api/v1/chats/$chat/runs/cancel" -X POST >/dev/null; break; }
     sleep 5
     waited=$((waited + 5))
   done
