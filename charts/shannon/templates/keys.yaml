@@ -1,0 +1,15 @@
+{{- $keys := dict -}}
+{{- with .Values.llm.apiKey }}{{ $_ := set $keys "llm-api-key" . }}{{ end -}}
+{{- with .Values.comfyui.apiKey }}{{ $_ := set $keys "comfyui-api-key" . }}{{ end -}}
+{{- with .Values.comfyui.mcpKey }}{{ $_ := set $keys "comfyui-mcp-key" . }}{{ end -}}
+{{- with .Values.toolServers.googleCalendar.clientSecret }}{{ $_ := set $keys "google-calendar-client-secret" . }}{{ end -}}
+{{- if $keys }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "shannon.code" . }}-keys
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+stringData:
+  {{- toYaml $keys | nindent 2 }}
+{{- end }}

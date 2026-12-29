@@ -35,16 +35,35 @@ have:
 - **A terminal** that runs code, with an account in it for each person.
 - **An admin account** and its API key, which Shannon's own setup uses.
 
-If your server wants an API key, put it in a Secret and name it:
+If your server wants an API key, add `--set llm.apiKey=<your key>`. Shannon keeps it in a Secret.
 
-```sh
-kubectl create secret generic llm --from-literal=api-key=<your key>
-```
+To keep the key out of your values altogether, as you would when the values live in git, put it in
+a Secret of your own and name that instead:
 
 ```yaml
 open-webui:
   openaiApiKeyExistingSecret: llm
   openaiApiKeyExistingSecretKey: api-key
+```
+
+## What most teams turn on next
+
+Each is one setting, and [Features](/docs/features/) has the detail:
+
+```yaml
+comfyui:
+  url: https://comfyui.example.io
+  apiKey: <key>
+  mcpKey: <key>
+toolServers:
+  atlassian:
+    enabled: true
+  flowsavvy:
+    enabled: true
+  googleCalendar:
+    enabled: true
+    clientId: <your Google OAuth client's id>
+    clientSecret: <its secret>
 ```
 
 ## Sign in

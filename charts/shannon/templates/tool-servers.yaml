@@ -1,14 +1,50 @@
-{{- $ts := .Values.toolServers | default dict -}}
+{{- $ts := .Values.toolServers -}}
 {{- $comfyui := .Values.comfyui -}}
-{{- if or $ts $comfyui.url -}}
 {{- $code := include "shannon.code" . -}}
 {{- $base := include "shannon.openWebuiUrl" . -}}
-{{- $maxSpecChars := 45000 -}}
-{{- if $ts }}
-{{- $maxSpecChars = required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
-{{- end }}
 {{- $declared := $ts.connections | default list -}}
 {{- $secretEnv := deepCopy ($ts.secretEnv | default dict) -}}
+{{- if $ts.atlassian.enabled }}
+{{- $declared = append $declared (dict
+      "url" "https://mcp.atlassian.com"
+      "path" "/v2/mcp"
+      "type" "mcp"
+      "auth_type" "oauth_2.1"
+      "everyone" true
+      "info" (dict "id" "atlassian" "name" "Atlassian" "description" "Jira and Confluence, as you")) -}}
+{{- end }}
+{{- if $ts.flowsavvy.enabled }}
+{{- $declared = append $declared (dict
+      "url" "https://my.flowsavvy.app"
+      "path" "/mcp"
+      "type" "mcp"
+      "auth_type" "oauth_2.1"
+      "everyone" true
+      "info" (dict "id" "flowsavvy" "name" "FlowSavvy" "description" "Your FlowSavvy tasks and schedule, as you")) -}}
+{{- end }}
+{{- $ownEnv := dict -}}
+{{- with $ts.googleCalendar }}
+{{- if .enabled }}
+{{- $declared = append $declared (dict
+      "url" "https://calendarmcp.googleapis.com"
+      "path" "/mcp/v1"
+      "type" "mcp"
+      "auth_type" "oauth_2.1_static"
+      "everyone" true
+      "info" (dict
+        "id" "google-calendar"
+        "name" "Google Calendar"
+        "description" "Your Google Calendar, as you"
+        "oauth_client_id" (required "toolServers.googleCalendar.clientId is required: the id of a Google OAuth client of your own" .clientId)
+        "oauth_client_secret" "@@GOOGLE_CALENDAR_CLIENT_SECRET@@"
+        "oauth_scope" "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.events.freebusy")) -}}
+{{- if .clientSecret }}
+{{- $_ := set $ownEnv "GOOGLE_CALENDAR_CLIENT_SECRET" "google-calendar-client-secret" -}}
+{{- else }}
+{{- $_ := set $secretEnv "GOOGLE_CALENDAR_CLIENT_SECRET" (required "toolServers.googleCalendar needs clientSecret, or clientSecretKey naming the Secret key that holds it" .clientSecretKey) -}}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- if $comfyui.url }}
 {{- $declared = append $declared (dict
       "url" $comfyui.url
@@ -18,7 +54,11 @@
       "key" "@@COMFYUI_MCP_KEY@@"
       "everyone" true
       "info" (dict "id" "comfyui" "name" "ComfyUI" "description" "Generate images")) -}}
-{{- $_ := set $secretEnv "COMFYUI_MCP_KEY" (required "comfyui.mcpKeyKey is required: the Secret key holding ComfyUI's MCP key" $comfyui.mcpKeyKey) -}}
+{{- if $comfyui.mcpKey }}
+{{- $_ := set $ownEnv "COMFYUI_MCP_KEY" "comfyui-mcp-key" -}}
+{{- else }}
+{{- $_ := set $secretEnv "COMFYUI_MCP_KEY" (required "comfyui needs mcpKey, or mcpKeyKey naming the Secret key that holds it" $comfyui.mcpKeyKey) -}}
+{{- end }}
 {{- end }}
 {{- with $ts.github }}
 {{- range $org := include "shannon.githubOrgs" $ | fromJsonArray }}
@@ -31,6 +71,8 @@
       "info" (dict "id" (printf "github-%s" $org) "name" (printf "GitHub — %s" $org) "description" (printf "Code, pull requests, CI and alerts in %s" $org))) }}
 {{- end }}
 {{- end }}
+{{- if $declared }}
+{{- $maxSpecChars := required "toolServers.maxSpecChars is required — every tool's schema is sent with each request" $ts.maxSpecChars -}}
 {{- $conns := list -}}
 {{- range $declared }}
 {{- if or (not .url) (not .path) }}
@@ -106,6 +148,13 @@ spec:
                   name: {{ $code }}
                   key: {{ $key }}
             {{- end }}
+            {{- range $env, $key := $ownEnv }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $code }}-keys
+                  key: {{ $key }}
+            {{- end }}
           command:
             - sh
             - -c
@@ -113,7 +162,7 @@ spec:
               set -eu -o pipefail
               . /etc/connections/open-webui.sh
               cp /etc/connections/connections.json /tmp/connections.json
-              substitute_secrets /tmp/connections.json {{ keys $secretEnv | sortAlpha | join " " }}
+              substitute_secrets /tmp/connections.json {{ concat (keys $secretEnv) (keys $ownEnv) | sortAlpha | join " " }}
               wait_for_open_webui
               sh /etc/connections/groups.sh resolve /tmp/connections.json /tmp/granted.json
               mv /tmp/granted.json /tmp/connections.json
