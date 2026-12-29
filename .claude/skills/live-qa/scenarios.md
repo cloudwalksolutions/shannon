@@ -1,10 +1,12 @@
 # Scenarios
 
-Each is what a person asks Shannon and the tools that are right to reach for first. A try is
-judged by the first tool it names. A tool a person can only get through search counts when the
-model searches for it (`search_tools`) or calls it through `call_tool`.
+Each is what a person asks Shannon and the tools that are right to run for it. A try is judged
+by every tool that ran, not only the first. `search_tools` is how the model finds a tool it was
+not handed; it is neither right nor wrong, and what counts is the tool that ran after it.
 
-The install has a terminal, a knowledge base named Acme docs, and a tool server for Acme's shop.
+The install has a terminal, a knowledge base named Acme docs holding an onboarding page and a
+shop runbook, and a tool server for Acme's shop. It has no notes and no memories, so the right
+answer to those two scenarios is that there are none.
 
 ## Is this phrase in our docs?
 `e2e/ask.sh 'Find the exact phrase "proxy-read-timeout" in the Acme docs.'`
@@ -44,12 +46,10 @@ The install has a terminal, a knowledge base named Acme docs, and a tool server 
 
 ## Something only a tool server knows
 `e2e/ask.sh "Which orders have customers placed in Acme's shop?"`
-- Right: `acme_list_orders` or `acme_search_orders`, directly, through `call_tool`, or a
-  `search_tools` for orders.
+- Right: `acme_list_orders` or `acme_search_orders`.
 - Wrong: the terminal's `list_files`, a knowledge tool, or `search_web`.
 
 ## A tool server's tool that shares a built-in's name
 `e2e/ask.sh "Which files are attached to the orders in Acme's shop?"`
-- Right: `acme_list_files` or `acme_list_orders`, directly, through `call_tool`, or a
-  `search_tools` for them.
+- Right: `acme_list_files` or `acme_list_orders`.
 - Wrong: the terminal's `list_files`.
