@@ -29,8 +29,15 @@ helm upgrade --install shannon "$CHARTS/shannon" "${values[@]}" -f "$here/qa.yam
 
 reach_shannon
 docs="$(api '/api/v1/knowledge/search?query=Acme%20docs' | jq -r '[.items[] | select(.name == "Acme docs") | .id] | first // empty')"
-[[ -n "$docs" ]] || docs="$(api /api/v1/knowledge/create -X POST \
-  --data '{"name": "Acme docs", "description": "The handbook and runbooks of Acme, a made-up company.", "access_grants": []}' | jq -r .id)"
+if [[ -z "$docs" ]]; then
+  docs="$(api /api/v1/knowledge/create -X POST \
+    --data '{"name": "Acme docs", "description": "The handbook and runbooks of Acme, a made-up company.", "access_grants": []}' | jq -r .id)"
+  for page in "$here"/docs/*.md; do
+    file="$(curl -sS --fail-with-body "$qa_url/api/v1/files/" -H "Authorization: Bearer $qa_api_key" -F "file=@$page" | jq -r .id)"
+    api "/api/v1/knowledge/$docs/file/add" -X POST --data "{\"file_id\": \"$file\"}" >/dev/null \
+      || die "could not add $(basename "$page") to the Acme docs knowledge base"
+  done
+fi
 api '/api/v1/models/model?id=shannon' \
   | jq --arg id "$docs" '.meta.knowledge = [{id: $id, name: "Acme docs", type: "collection"}]' \
   | api '/api/v1/models/model/update?id=shannon' -X POST --data @- >/dev/null \
