@@ -42,4 +42,8 @@ api '/api/v1/models/model?id=shannon' \
   | jq --arg id "$docs" '.meta.knowledge = [{id: $id, name: "Acme docs", type: "collection"}]' \
   | api '/api/v1/models/model/update?id=shannon' -X POST --data @- >/dev/null \
   || die "could not attach the Acme docs knowledge base to the Shannon model"
+if ! api /api/v1/notes/ | jq -e 'any(.[]; .title == "Q3 roadmap")' >/dev/null; then
+  api /api/v1/notes/create -X POST --data '{"title": "Q3 roadmap", "data": {"content": {"md": "Q3 roadmap for Acme: ship the returns portal in July, open the Lisbon warehouse in August, retire the old checkout in September.", "html": "<p>Q3 roadmap for Acme: ship the returns portal in July, open the Lisbon warehouse in August, retire the old checkout in September.</p>", "json": null}}}' >/dev/null \
+    || die "could not write the Q3 roadmap note"
+fi
 ok "Shannon is installed on $qa_cluster, asking $LLM_MODEL at $LLM_URL"

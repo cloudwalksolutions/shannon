@@ -175,7 +175,7 @@ tests:
     asserts:
       - equal:
           path: data["chat.json"]
-          value: '{"CONTEXT_COMPACTION_TOKEN_THRESHOLD":200000,"ENABLE_CONTEXT_COMPACTION":true}'
+          value: '{"CONTEXT_COMPACTION_TOKEN_THRESHOLD":200000,"ENABLE_CONTEXT_COMPACTION":true,"ENABLE_TOOL_SEARCH":true,"TOOL_SEARCH_ALWAYS_LOADED":[],"TOOL_SEARCH_DEFER_THRESHOLD":0}'
 
   - it: tells Open WebUI the address it is served at, so a connector's sign-in returns there
     set:

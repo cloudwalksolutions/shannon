@@ -27,7 +27,7 @@ The ones most installs set:
 | `open-webui.openaiApiKeyExistingSecret`, `...SecretKey` | A Secret and key of your own holding that key, in place of `llm.apiKey` |
 | `open-webui.ingress` | `enabled`, `class`, `host`, `tls` and `annotations` for serving Shannon at a hostname |
 | `open-webui.persistence.size` | The size of the volume chats and files are kept on |
-| `open-webui.extraEnvVars` | Any Open WebUI environment variable, such as `DATABASE_URL` for Postgres |
+| `open-webui.extraEnvVars` | Any Open WebUI environment variable, such as `DATABASE_URL` for Postgres. The chart's own list lets the admin key call the API and ends an answer after 50 rounds of tool calls; a list of yours replaces it, so repeat those two |
 | `open-webui.image.tag` | The Open WebUI release. The chart pins the one its setup is written for, and needs 0.14 or later |
 
 ## Shannon's own settings
@@ -39,6 +39,9 @@ The ones most installs set:
 | `openWebui.model` | Shannon | The model people see: `id`, `name`, `base_model_id`, `meta`, `params` |
 | `openWebui.defaultUserRole` | `pending` | `pending` makes a new account wait for the admin; `user` lets it straight in |
 | `openWebui.webSearch` | set for the chart's SearXNG | Open WebUI's web search settings |
+| `openWebui.chatConfig` | tool search on, no tool offered directly | Open WebUI's chat settings. By default the model finds every tool by searching, which keeps a model from confusing tools with similar names |
+| `openWebui.loadFoundTools` | `true` | With tool search on, a tool the model has found is offered to it by name from then on, so it calls the tool instead of searching for it again |
+| `openWebui.defaults` | Shannon as the default model | Open WebUI's model defaults. The built-in tools that edit tools, models and automations, search people and channels, and read Open WebUI's own calendar are off for every model |
 | `openWebui.prompts` | none | Slash commands everyone gets |
 | `searxng.enabled` | `true` | Installs a private search engine and points web search at it |
 | `terminal.enabled`, `terminal.image` | `true`, Shannon's image | The shared terminal that runs code |
