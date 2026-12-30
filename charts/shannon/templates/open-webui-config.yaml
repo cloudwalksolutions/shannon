@@ -114,6 +114,10 @@ data:
 {{ .Files.Get "files/groups.sh" | indent 4 }}
   open-webui.sh: |
 {{ .Files.Get "files/open-webui.sh" | indent 4 }}
+  ensure-filter.sh: |
+{{ .Files.Get "files/ensure-filter.sh" | indent 4 }}
+  load-found-tools.py: |
+{{ .Files.Get "files/load-found-tools.py" | indent 4 }}
   {{- with $ow.systemModel }}
   system-model.json: {{ toJson . | quote }}
   {{- end }}
@@ -247,6 +251,7 @@ spec:
               api /chats/config | jq --slurpfile want "$c/chat.json" '. + $want[0]' \
                 | api /chats/config -X POST --data @- >/dev/null
               {{- end }}
+              sh "$c/ensure-filter.sh" {{ ternary "on" "off" (and $ow.loadFoundTools (($ow.chatConfig | default dict).ENABLE_TOOL_SEARCH | default false)) }} load_found_tools "Load found tools" "$c/load-found-tools.py"
               {{- if $ow.codeExecution }}
               api /configs/code_execution | jq --slurpfile want "$c/code-execution.json" '. + $want[0]' \
                 | api /configs/code_execution -X POST --data @- >/dev/null

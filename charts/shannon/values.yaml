@@ -76,9 +76,22 @@ openWebui:
     params:
       system: You are Shannon, named after Claude Shannon, the American mathematician and electrical engineer whose 1948 paper "A Mathematical Theory of Communication" founded information theory and introduced the bit.
   webSearch: {}
+  chatConfig:
+    ENABLE_TOOL_SEARCH: true
+    TOOL_SEARCH_DEFER_THRESHOLD: 0
+    TOOL_SEARCH_ALWAYS_LOADED: []
+  loadFoundTools: true
   defaults:
     DEFAULT_MODELS: shannon
     DEFAULT_PINNED_MODELS: shannon
+    DEFAULT_MODEL_METADATA:
+      builtinTools:
+        tools: false
+        models: false
+        automations: false
+        users: false
+        channels: false
+        calendar: false
 
 open-webui:
   image:
@@ -89,6 +102,8 @@ open-webui:
   extraEnvVars:
     - name: ENABLE_API_KEYS
       value: "true"
+    - name: CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS
+      value: "50"
   commonEnvVars:
     - name: ENABLE_STAR_SESSIONS_MIDDLEWARE
       value: "true"
