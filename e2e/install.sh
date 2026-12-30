@@ -39,7 +39,7 @@ kubectl rollout status deployment/llm --timeout=180s >/dev/null
 helm dependency build --repository-config /dev/null "$CHARTS/shannon" >/dev/null
 helm install shannon "$CHARTS/shannon" \
   --set open-webui.openaiBaseApiUrl=http://llm:8000/v1 \
-  --set terminal.image=ghcr.io/open-webui/open-terminal:0.18.6@sha256:1d8ffeb6bc4b3d010d708af8efacb06981d838731289d311da0153e17838c969 \
+  --set terminal.image=ghcr.io/open-webui/open-terminal:0.19.4@sha256:348666ae902584b3945156006965034d5e9007548d9f252a53c587c0a316457b \
   --wait --timeout 5m >/dev/null || { show_pods; die "the chart did not install"; }
 ok "the chart installs with nothing set but the LLM server's address"
 

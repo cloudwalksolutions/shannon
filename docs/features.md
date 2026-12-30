@@ -49,7 +49,7 @@ Zig, Haskell, Playwright with Chromium, `kubectl`, `helm`, PostgreSQL and Redis.
 ```yaml
 terminal:
   enabled: true
-  image: ghcr.io/open-webui/open-terminal:0.18.6
+  image: ghcr.io/open-webui/open-terminal:0.19.4
 ```
 
 `terminal.image` names another image, such as the much smaller upstream one above.

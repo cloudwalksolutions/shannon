@@ -24,7 +24,7 @@ helm upgrade --install shannon "$CHARTS/shannon" "${values[@]}" -f "$here/qa.yam
   -f <(jq -n '{llm: {apiKey: (env.LLM_API_KEY // "")}}') \
   --set open-webui.openaiBaseApiUrl="$LLM_URL" \
   --set openWebui.model.base_model_id="$LLM_MODEL" \
-  --set terminal.image=ghcr.io/open-webui/open-terminal:0.18.6@sha256:1d8ffeb6bc4b3d010d708af8efacb06981d838731289d311da0153e17838c969 \
+  --set terminal.image=ghcr.io/open-webui/open-terminal:0.19.4@sha256:348666ae902584b3945156006965034d5e9007548d9f252a53c587c0a316457b \
   --wait --timeout 10m >/dev/null || { kubectl get pods >&2; die "the chart did not install with these values"; }
 
 reach_shannon
