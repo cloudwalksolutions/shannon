@@ -40,7 +40,7 @@ The ones most installs set:
 | `openWebui.defaultUserRole` | `pending` | `pending` makes a new account wait for the admin; `user` lets it straight in |
 | `openWebui.webSearch` | set for the chart's SearXNG | Open WebUI's web search settings |
 | `openWebui.chatConfig` | tool search on, no tool offered directly | Open WebUI's chat settings. By default the model finds every tool by searching, which keeps a model from confusing tools with similar names |
-| `openWebui.loadFoundTools` | `true` | With tool search on, a tool the model has found is offered to it by name from then on, so it calls the tool instead of searching for it again |
+| `openWebui.loadFoundTools` | `true` | With tool search on, a tool the model has found is offered to it by name from then on, so it calls the tool instead of searching for it again. Open WebUI's `call_tool` wrapper is no longer offered: it takes a tool's arguments as JSON inside a string, which the model gets wrong for anything with quotes in it |
 | `openWebui.defaults` | Shannon as the default model | Open WebUI's model defaults. The built-in tools that edit tools, models and automations, search people and channels, and read Open WebUI's own calendar are off for every model |
 | `openWebui.prompts` | none | Slash commands everyone gets |
 | `searxng.enabled` | `true` | Installs a private search engine and points web search at it |
