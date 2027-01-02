@@ -1,6 +1,6 @@
 """
 title: Load found tools
-description: A tool that search_tools returned is offered by name on the following model calls.
+description: A tool that search_tools returned is offered by name on the following model calls, and call_tool is not offered.
 """
 
 import json
@@ -30,8 +30,10 @@ class Filter:
         offered = body.get("tools")
         if not offered:
             return body
+        offered = [tool for tool in offered if (tool.get("function") or {}).get("name") != "call_tool"]
         names = {(tool.get("function") or {}).get("name") for tool in offered}
         for name, tool in self.find_tools(body.get("messages") or []).items():
             if name not in names:
                 offered.append({"type": "function", "function": tool})
+        body["tools"] = offered
         return body

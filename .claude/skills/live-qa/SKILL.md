@@ -22,9 +22,10 @@ Live QA for Shannon's tool choice: $ARGUMENTS
    [scenarios.md](scenarios.md), each with `e2e/ask.sh "<question>"`. It asks six times as a
    person with a terminal, a tool server, web search and memory on, each time in a chat of its
    own. Shannon runs the whole answer, tools included, and each try prints the tools that ran, in
-   order, then whether an answer came. One `ask.sh` at a time.
-4. **Judge what came back.** A try is right when a right tool ran, no wrong tool ran, and an
-   answer came. Searching for a tool is not running it: a try that searches and never calls what
+   order, `(refused)` after a call whose arguments were refused, then whether an answer came. One
+   `ask.sh` at a time.
+4. **Judge what came back.** A try is right when a right tool ran, no wrong tool ran, no call
+   was refused, and an answer came. Searching for a tool is not running it: a try that searches and never calls what
    it found is wrong. So is one that reaches for a look-alike (the terminal's search for a search
    of the docs), even when the look-alike could have found the answer. A scenario works when at
    least five of its six tries are right.

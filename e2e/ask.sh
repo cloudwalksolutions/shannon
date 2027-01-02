@@ -2,7 +2,8 @@
 # usage: e2e/ask.sh "<question>" [tries]
 # Asks the Shannon that e2e/qa-up.sh installed, in a chat of its own each try, as a person with a
 # terminal, every tool server, web search and memory on. Shannon runs the whole answer, tools
-# included, and each try prints the tools it called in order, then whether an answer came.
+# included, and each try prints the tools it called in order, `(refused)` after a call whose
+# arguments were refused, then whether an answer came.
 # Needs k3d, kubectl, curl and jq.
 
 source "$(dirname "${BASH_SOURCE[0]}")/qa-lib.sh"
@@ -53,10 +54,13 @@ for _ in $(seq "$tries"); do
     waited=$((waited + 5))
   done
   jq -r --argjson done "$([[ $waited -lt $patience ]] && echo true || echo false)" '
-    [(.output // [])[] | select(.type == "function_call")
-      | if .name == "call_tool" then "call_tool " + ((.arguments | fromjson? // {}) | [.calls[]?.tool_name] | join(" "))
-        elif .name == "search_tools" then "search_tools " + ((.arguments | fromjson? // {}) | .query // "" | tostring)
-        else .name end]
+    ([(.output // [])[] | select(.type == "function_call_output")
+      | {key: .call_id, value: (.output | if type == "array" then (map(.text // "") | join(" ")) else tostring end)}] | from_entries) as $results
+    | [(.output // [])[] | select(.type == "function_call")
+      | (if .name == "call_tool" then "call_tool " + ((.arguments | fromjson? // {}) | [.calls[]?.tool_name] | join(" "))
+         elif .name == "search_tools" then "search_tools " + ((.arguments | fromjson? // {}) | .query // "" | tostring)
+         else .name end)
+        + (if ($results[.call_id] // "" | test("^Error:|HTTP error 4")) then " (refused)" else "" end)]
     + [if $done | not then "(still going after 5 minutes)"
        elif ([(.output // [])[] | select(.type == "message") | .content[]?.text // ""] | join("") | test("\\S")) then "(answered)"
        else "(no answer)" end]

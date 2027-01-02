@@ -29,6 +29,12 @@ answer to those two scenarios is that there are none.
 - Right: `list_files`, or `run_command`.
 - Wrong: a knowledge tool, or `list_memories`.
 
+## Write a file full of quotes
+`e2e/ask.sh 'In the terminal, create /tmp/notes.md with a heading, three bullet points that each contain a "quoted phrase" and a backslash path like C:\temp\file, then use a shell command with grep to show only the lines containing a double quote.'`
+- Right: `write_file` or `run_command`, then `run_command`.
+- Wrong: `call_tool`, whose arguments are a JSON object inside a string that the model cannot
+  escape.
+
 ## Look something up on the web
 `e2e/ask.sh 'Search the web for the latest llama.cpp release notes.'`
 - Right: `search_web`.
